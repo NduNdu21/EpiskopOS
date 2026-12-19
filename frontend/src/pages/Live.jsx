@@ -1,6 +1,7 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useCallback, useEffect, useState, useRef, useMemo } from "react";
 import { getLiveEvent, getSegments, nextSegment, prevSegment, endService, getMessages } from "../api";
 import { getSocket } from "../socket";
+import { ArrowLeft, ArrowRight, Check, Maximize2 } from "lucide-react";
 
 // Format seconds into mm:ss, or h:mm:ss once it runs past an hour
 const formatTime = (totalSeconds) => {
@@ -41,6 +42,7 @@ const Live = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [stageMode, setStageMode] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [messages, setMessages] = useState([]);
   const timerRef = useRef(null);
   const stageRef = useRef(null);
@@ -51,6 +53,8 @@ const Live = () => {
 
   const currentIndex = event?.current_segment_index ?? 0;
   const activeSegment = segments[currentIndex] || null;
+  const activeSegmentId = activeSegment?.id;
+  const activeSegmentDuration = activeSegment?.duration_minutes;
   const upcomingSegments = segments.slice(currentIndex + 1);
   const completedSegments = segments.slice(0, currentIndex);
   const latestMessage = messages.length > 0 ? messages[messages.length - 1] : null;
@@ -139,7 +143,7 @@ const Live = () => {
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
 
-    if (!event?.segment_started_at || !activeSegment) {
+    if (!event?.segment_started_at || !activeSegmentId) {
       setSecondsLeft(null);
       return;
     }
@@ -149,8 +153,8 @@ const Live = () => {
       const now = Date.now();
       const elapsedSeconds = Math.floor((now - startedAt) / 1000);
 
-      if (activeSegment.duration_minutes) {
-        const totalSeconds = activeSegment.duration_minutes * 60;
+      if (activeSegmentDuration) {
+        const totalSeconds = activeSegmentDuration * 60;
         setSecondsLeft(totalSeconds - elapsedSeconds);
       } else {
         // No duration — count up (positive number = elapsed)
@@ -162,7 +166,7 @@ const Live = () => {
     timerRef.current = setInterval(tick, 1000);
 
     return () => clearInterval(timerRef.current);
-  }, [event?.segment_started_at, event?.current_segment_index, activeSegment?.id]);
+  }, [event?.segment_started_at, event?.current_segment_index, activeSegmentId, activeSegmentDuration]);
 
   // Exit stage mode if the browser drops fullscreen (Esc key etc.)
   useEffect(() => {
@@ -173,7 +177,7 @@ const Live = () => {
     return () => document.removeEventListener("fullscreenchange", handleFsChange);
   }, []);
 
-  const enterStageMode = async () => {
+  const enterStageMode = useCallback(async () => {
     setStageMode(true);
     try {
       await stageRef.current?.requestFullscreen?.();
@@ -181,17 +185,17 @@ const Live = () => {
       // Fullscreen can be blocked/unsupported (notably iOS Safari on
       // non-video elements) — stage mode still renders in-page either way.
     }
-  };
+  }, []);
 
-  const exitStageMode = async () => {
+  const exitStageMode = useCallback(async () => {
     if (document.fullscreenElement) {
       // eslint-disable-next-line no-empty
       try { await document.exitFullscreen(); } catch {}
     }
     setStageMode(false);
-  };
+  }, []);
 
-  const handleNext = async () => {
+  const handleNext = useCallback(async () => {
     if (!event || actionLoading) return;
     setActionLoading(true);
     try {
@@ -202,9 +206,9 @@ const Live = () => {
     } finally {
       setActionLoading(false);
     }
-  };
+  }, [event, actionLoading]);
 
-  const handlePrev = async () => {
+  const handlePrev = useCallback(async () => {
     if (!event || actionLoading) return;
     setActionLoading(true);
     try {
@@ -215,16 +219,15 @@ const Live = () => {
     } finally {
       setActionLoading(false);
     }
-  };
+  }, [event, actionLoading]);
 
   const handleEnd = async () => {
     if (!event || actionLoading) return;
-    const confirmed = window.confirm("End the service? This will close the live session for everyone.");
-    if (!confirmed) return;
     setActionLoading(true);
     try {
       await endService(event.id);
       setError(null);
+      setConfirmEnd(false);
     } catch {
       setError("Failed to end service.");
     } finally {
@@ -232,12 +235,33 @@ const Live = () => {
     }
   };
 
+  useEffect(() => {
+    const handleShortcut = (e) => {
+      if (e.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+      if (e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        if (stageMode) void exitStageMode();
+        else void enterStageMode();
+      }
+      if (stageMode && e.key === "ArrowLeft") {
+        e.preventDefault();
+        void handlePrev();
+      }
+      if (stageMode && e.key === "ArrowRight") {
+        e.preventDefault();
+        void handleNext();
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [stageMode, enterStageMode, exitStageMode, handlePrev, handleNext]);
+
   if (loading) {
     return (
-      <div className="min-h-screen">
-        <div className="items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-dark-teal border-t-transparent animate-spin" />
-          <p className="text-sm text-ash-grey font-medium tracking-wide">Checking for live service…</p>
+      <div className="flex min-h-full items-center justify-center">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+          <p className="text-[14px] font-medium text-ink-secondary">Checking for live service…</p>
         </div>
       </div>
     );
@@ -245,12 +269,12 @@ const Live = () => {
 
   if (!event) {
     return (
-      <div className="min-h-screen bg-off-white flex flex-col items-center justify-center gap-4 px-6">
-        <div className="w-12 h-12 rounded-full bg-ash-grey/20 flex items-center justify-center">
-          <div className="w-3 h-3 rounded-full bg-ash-grey" />
+      <div className="flex min-h-full flex-col items-center justify-center gap-4 bg-canvas px-6">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-raised">
+          <div className="h-3 w-3 rounded-full bg-ink-muted" />
         </div>
-        <h2 className="text-ink-black text-lg font-semibold tracking-tight">No live service right now</h2>
-        <p className="text-ash-grey text-sm text-center max-w-xs">
+        <h2 className="text-[18px] font-medium tracking-tight text-ink">No live service right now</h2>
+        <p className="max-w-xs text-center text-[14px] text-ink-secondary">
           This tab will update automatically when a service goes live.
         </p>
       </div>
@@ -258,27 +282,28 @@ const Live = () => {
   }
 
   return (
-    <div className="min-h-screen bg-beige pb-28">
+    <div className="min-h-full bg-canvas pb-20 md:pb-8">
 
       {/* Header */}
-      <div className="px-5 pt-4 pb-6">
+      <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-2 md:px-8">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
             </span>
-            <span className="text-xs font-semibold tracking-widest text-red-400 uppercase">Live</span>
+            <span className="text-[12px] font-medium text-live">Live</span>
           </div>
           <button
             onClick={enterStageMode}
-            className="text-xs font-semibold tracking-widest uppercase text-dark-teal/70 border border-dark-teal/20 rounded-full px-3 py-1.5"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-raised"
           >
+            <Maximize2 size={16} strokeWidth={1.5} />
             Stage Mode
+            <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">F</kbd>
           </button>
         </div>
-        <h1 className="text-dark-teal text-xl font-bold tracking-tight">{event.title}</h1>
-        <p className="text-dark-teal/80 text-sm mt-0.5">
+        <h1 className="text-[24px] font-medium tracking-tight text-ink">{event.title}</h1>
+        <p className="mt-1 text-[14px] text-ink-secondary">
           {new Date(event.event_date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
           {event.started_at && (
             <> · Started {new Date(event.started_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</>
@@ -286,26 +311,27 @@ const Live = () => {
         </p>
       </div>
 
-      <div className="px-4 py-5 space-y-5">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-4 py-5 md:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
 
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-red-600 text-sm">
+          <div className="rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-[14px] text-danger lg:col-span-2">
             {error}
           </div>
         )}
 
+        <div className="space-y-5">
         {/* Active segment */}
         {activeSegment ? (
-          <div className="rounded-2xl bg-dark-teal text-off-white shadow-lg overflow-hidden">
+          <div className="overflow-hidden rounded-xl border border-stage-line bg-stage-bg text-stage-ink">
             <div className="px-5 pt-5 pb-4">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold tracking-widest uppercase text-white/60">Now</span>
+                <span className="text-[13px] font-medium text-stage-secondary">Current cue</span>
 
                 {/* Timer */}
                 {secondsLeft !== null && (
                   <span className={`text-sm font-bold tabular-nums rounded-full px-3 py-0.5 ${isOvertime
-                    ? "bg-red-500/30 text-red-300"
-                    : "bg-white/10 text-white"
+                    ? "bg-stage-danger/15 text-stage-danger"
+                    : "bg-stage-raised text-stage-ink"
                     }`}>
                     {isOvertime
                       ? `${formatTime(secondsLeft)} over`
@@ -317,14 +343,14 @@ const Live = () => {
                 )}
               </div>
 
-              <h2 className="text-2xl font-bold tracking-tight leading-snug">{activeSegment.title}</h2>
+              <h2 className="text-[24px] font-medium leading-8 tracking-tight">{activeSegment.title}</h2>
               {activeSegment.description && (
-                <p className="mt-2 text-white/70 text-sm leading-relaxed">{activeSegment.description}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-stage-secondary">{activeSegment.description}</p>
               )}
               {activeSegment.teams?.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-4">
                   {activeSegment.teams.map((team) => (
-                    <span key={team} className="text-xs bg-white/15 rounded-full px-3 py-1 text-white/90 font-medium">
+                    <span key={team} className="rounded-md bg-stage-raised px-2 py-1 text-[12px] font-medium text-stage-secondary">
                       {team}
                     </span>
                   ))}
@@ -333,59 +359,63 @@ const Live = () => {
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl bg-dark-teal/10 border border-dark-teal/20 px-5 py-8 text-center">
-            <p className="text-ash-grey text-sm">Service is live — waiting for first segment.</p>
+          <div className="rounded-xl border border-line bg-surface px-5 py-8 text-center">
+            <p className="text-[14px] text-ink-secondary">Service is live — waiting for the first segment</p>
           </div>
         )}
 
         {/* Admin controls */}
         {isAdmin && (
-          <div className="rounded-2xl border border-ash-grey bg-white px-4 py-4">
-            <p className="text-xs font-semibold tracking-widest uppercase text-dark-teal/80 mb-3">Controls</p>
-            <div className="flex gap-3">
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <p className="mb-3 text-[13px] font-medium text-ink-secondary">Controls</p>
+            <div className="flex gap-2">
               <button
                 onClick={handlePrev}
                 disabled={actionLoading || currentIndex === 0}
-                className="flex-1 py-3 rounded-xl bg-ash-grey text-ink-black text-sm font-semibold disabled:opacity-40 active:scale-95 transition-transform"
+                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface text-[14px] font-medium text-ink disabled:opacity-40 active:scale-[0.98] transition-transform"
               >
-                ← Prev
+                <ArrowLeft size={16} strokeWidth={1.5} /> Previous
+                <kbd className="rounded border border-line px-1 font-mono text-[11px] text-ink-muted">←</kbd>
               </button>
               <button
                 onClick={handleNext}
                 disabled={actionLoading || currentIndex >= segments.length - 1}
-                className="flex-1 py-3 rounded-xl bg-dark-teal text-white text-sm font-semibold disabled:opacity-40 active:scale-95 transition-transform"
+                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-40 active:scale-[0.98]"
               >
-                Next →
+                Next <ArrowRight size={16} strokeWidth={1.5} />
+                <kbd className="rounded border border-white/30 px-1 font-mono text-[11px] text-white/80">→</kbd>
               </button>
             </div>
             <button
-              onClick={handleEnd}
+              onClick={() => setConfirmEnd(true)}
               disabled={actionLoading}
-              className="w-full mt-3 py-3 rounded-xl border border-red-200 text-red-500 text-sm font-semibold disabled:opacity-40 active:scale-95 transition-transform"
+              className="mt-3 h-10 w-full rounded-lg border border-danger-line text-[14px] font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-40 active:scale-[0.98]"
             >
-              End Service
+              End service
             </button>
           </div>
         )}
 
         {/* Segment counter */}
-        <div className="text-xs font-semibold tracking-widest uppercase text-dark-teal/80 px-1">
+        <div className="px-1 font-mono text-[12px] tabular-nums text-ink-muted">
           {currentIndex + 1} / {segments.length} segments
         </div>
+        </div>
 
+        <div className="space-y-5">
         {/* Upcoming segments */}
         {upcomingSegments.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-widest uppercase text-dark-teal/80 px-1">Up next</p>
+            <p className="px-1 text-[14px] font-medium text-ink-secondary">Up next</p>
             {upcomingSegments.map((seg, idx) => (
-              <div key={seg.id} className="rounded-2xl bg-ash-grey-pale border border-ash-grey/30 px-4 py-3.5 flex items-start gap-3">
-                <span className="mt-0.5 w-5 h-5 rounded-full bg-sage/40 flex items-center justify-center text-xs font-bold text-ink-black/60 shrink-0">
+              <div key={seg.id} className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised font-mono text-[12px] tabular-nums text-ink-secondary">
                   {currentIndex + idx + 2}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-ink-black truncate">{seg.title}</p>
+                  <p className="truncate text-[14px] font-medium text-ink">{seg.title}</p>
                   {seg.duration_minutes && (
-                    <p className="text-xs text-dark-teal/80 mt-0.5">{seg.duration_minutes} min</p>
+                    <p className="mt-1 font-mono text-[12px] tabular-nums text-ink-muted">{seg.duration_minutes} min</p>
                   )}
                 </div>
               </div>
@@ -396,27 +426,33 @@ const Live = () => {
         {/* Completed segments */}
         {completedSegments.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-widest uppercase text-ash-grey px-1">Completed</p>
+            <p className="px-1 text-[14px] font-medium text-ink-secondary">Completed</p>
             {completedSegments.map((seg) => (
-              <div key={seg.id} className="rounded-2xl bg-ash-grey/8 border border-ash-grey/15 px-4 py-3 flex items-center gap-3 opacity-50">
-                <span className="w-4 h-4 rounded-full border border-ash-grey/40 flex items-center justify-center shrink-0">
-                  <svg className="w-2.5 h-2.5 text-ash-grey" fill="none" viewBox="0 0 10 10">
-                    <path d="M2 5l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+              <div key={seg.id} className="flex items-center gap-3 rounded-xl border border-line bg-raised/60 px-4 py-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong">
+                  <Check size={12} strokeWidth={1.5} className="text-ink-muted" />
                 </span>
-                <p className="text-sm text-ash-grey line-through">{seg.title}</p>
+                <p className="text-[14px] text-ink-secondary">{seg.title}</p>
               </div>
             ))}
           </div>
         )}
+        {latestMessage && (
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <p className="mb-2 text-[14px] font-medium text-ink-secondary">Latest broadcast</p>
+            <p className="text-[14px] leading-5 text-ink">{latestMessage.content}</p>
+            <p className="mt-2 font-mono text-[12px] tabular-nums text-ink-muted">{latestMessage.sender_name}</p>
+          </div>
+        )}
+        </div>
 
       </div>
 
       {/* Stage mode overlay */}
       {stageMode && (
-        <div ref={stageRef} className="fixed inset-0 z-50 bg-ink-black text-off-white flex flex-col">
+        <div ref={stageRef} className="fixed inset-0 z-50 flex flex-col bg-stage-bg text-stage-ink">
           <div className="flex items-center justify-between px-6 pt-5">
-            <span className="text-xs font-semibold tracking-widest uppercase text-white/40">
+            <span className="font-mono text-[13px] tabular-nums text-stage-muted">
               {currentIndex + 1} / {segments.length}
             </span>
             <div className="flex items-center gap-2">
@@ -425,22 +461,22 @@ const Live = () => {
                   <button
                     onClick={handlePrev}
                     disabled={actionLoading || currentIndex === 0}
-                    className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-30"
+                    className="rounded-lg bg-stage-raised px-3 py-2 text-[13px] font-medium text-stage-ink disabled:opacity-30"
                   >
-                    ← Prev
+                    <ArrowLeft size={16} strokeWidth={1.5} /> Previous
                   </button>
                   <button
                     onClick={handleNext}
                     disabled={actionLoading || currentIndex >= segments.length - 1}
-                    className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-30"
+                    className="rounded-lg bg-stage-raised px-3 py-2 text-[13px] font-medium text-stage-ink disabled:opacity-30"
                   >
-                    Next →
+                    Next <ArrowRight size={16} strokeWidth={1.5} />
                   </button>
                 </>
               )}
               <button
                 onClick={exitStageMode}
-                className="px-3 py-1.5 rounded-lg border border-white/20 text-white/70 text-xs font-semibold"
+                className="rounded-lg border border-stage-line px-3 py-2 text-[13px] font-medium text-stage-secondary"
               >
                 Exit
               </button>
@@ -450,30 +486,42 @@ const Live = () => {
           <div className="flex-1 flex items-center justify-center">
             {secondsLeft !== null ? (
               <span
-                className={`font-black tabular-nums leading-none ${isOvertime ? "text-red-400" : "text-beige"}`}
+                className={`font-mono text-[500] tabular-nums leading-none ${isOvertime ? "text-stage-danger" : "text-stage-ink"}`}
                 style={{ fontSize: "min(28vw, 260px)" }}
               >
                 {isOvertime ? `+${formatTime(secondsLeft)}` : formatTime(secondsLeft)}
               </span>
             ) : (
-              <span className="text-white/30 text-2xl font-semibold">No timer set</span>
+              <span className="text-2xl font-medium text-stage-muted">No timer set</span>
             )}
           </div>
 
           <div className="px-8 pb-6 text-center">
-            <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-beige">
+            <h2 className="text-4xl font-medium tracking-tight text-stage-ink md:text-6xl">
               {activeSegment?.title || "—"}
             </h2>
           </div>
 
-          <div className="border-t border-white/10 bg-black/30 px-8 py-5 min-h-[4.5rem] flex items-center justify-center">
+          <div className="flex min-h-16 items-center justify-center border-t border-stage-line bg-stage-surface px-8 py-5">
             {latestMessage ? (
-              <p className="text-white/80 text-base text-center">
-                <span className="font-semibold text-white/50">{latestMessage.sender_name}: </span>
+              <p className="text-center text-[14px] text-stage-secondary">
+                <span className="font-medium text-stage-ink">{latestMessage.sender_name}: </span>
                 {latestMessage.content}
               </p>
             ) : (
-              <p className="text-white/30 text-sm">No messages</p>
+              <p className="text-[14px] text-stage-muted">No messages</p>
+            )}
+            {confirmEnd && (
+              <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 px-6">
+                <div role="dialog" aria-modal="true" aria-labelledby="end-service-title" className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-panel">
+                  <h2 id="end-service-title" className="mb-2 text-[18px] font-medium text-ink">End this service?</h2>
+                  <p className="mb-6 text-[14px] text-ink-secondary">The live session will close for everyone</p>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setConfirmEnd(false)} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">Keep live</button>
+                    <button type="button" onClick={handleEnd} disabled={actionLoading} className="h-10 flex-1 rounded-lg bg-danger text-[14px] font-medium text-white disabled:opacity-50">{actionLoading ? "Ending..." : "End service"}</button>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         </div>

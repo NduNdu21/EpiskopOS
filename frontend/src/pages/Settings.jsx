@@ -96,29 +96,29 @@ const Settings = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-dark-teal to-ash-grey p-6 md:p-12">
-            <div className="max-w-2xl mx-auto bg-white/10 border border-beige/20 rounded-3xl p-8 md:p-12 mt-10 shadow-xl">
-                <h1 className="text-3xl font-bold text-beige mb-8 tracking-tight">Settings</h1>
+        <div className="min-h-full bg-canvas px-6 py-6 md:px-8">
+            <div className="mx-auto w-full max-w-[960px] rounded-xl border border-line bg-surface p-6 md:p-8">
+                <h1 className="mb-8 text-[28px] font-medium tracking-tight text-ink">Settings</h1>
 
-                <section className="mb-10">
-                    <div className="flex items-center gap-3 mb-6">
-                        <Bell className="text-beige" size={24} />
-                        <h2 className="text-xl font-semibold text-beige">Notifications</h2>
+                <section className="mb-8 border-b border-line pb-8">
+                    <div className="mb-4 flex items-center gap-2">
+                        <Bell className="text-ink-muted" size={18} strokeWidth={1.5} />
+                        <h2 className="text-[16px] font-medium text-ink">Notifications</h2>
                     </div>
 
                     {pushStatus === "unsupported" && (
-                        <p className="text-beige/70 text-sm">
+                        <p className="text-[14px] text-ink-secondary">
                             Push notifications aren't supported on this browser. On iOS, add this site to your Home Screen first (iOS 16.4+).
                         </p>
                     )}
 
                     {pushStatus === "checking" && (
-                        <p className="text-beige/70 text-sm">Checking notification status…</p>
+                        <p className="text-[14px] text-ink-secondary">Checking notification status…</p>
                     )}
 
                     {(pushStatus === "on" || pushStatus === "off" || pushStatus === "error") && (
                         <div className="flex items-center justify-between gap-4">
-                            <p className="text-beige/80 text-sm">
+                            <p className="text-[14px] text-ink-secondary">
                                 {pushStatus === "on"
                                     ? "You'll be notified for live events, segment changes, and reminders."
                                     : "Turn on notifications for live events, segment changes, and reminders."}
@@ -126,63 +126,63 @@ const Settings = () => {
                             <button
                                 onClick={pushStatus === "on" ? handleDisablePush : handleEnablePush}
                                 disabled={pushLoading}
-                                className="shrink-0 flex items-center gap-2 px-5 py-3 bg-teal-700 hover:bg-teal-600 disabled:opacity-50 text-beige font-medium rounded-xl transition-colors"
+                                className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-accent px-4 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover disabled:opacity-50"
                             >
-                                {pushStatus === "on" ? <BellOff size={18} /> : <Bell size={18} />}
+                                {pushStatus === "on" ? <BellOff size={16} strokeWidth={1.5} /> : <Bell size={16} strokeWidth={1.5} />}
                                 {pushLoading ? "…" : pushStatus === "on" ? "Turn off" : "Turn on"}
                             </button>
                         </div>
                     )}
 
                     {pushStatus === "error" && (
-                        <p className="text-red-300 text-sm mt-2">Something went wrong. Try again.</p>
+                        <p className="mt-2 text-[14px] text-danger">Something went wrong. Try again</p>
                     )}
                 </section>
 
-                <section className="mb-10">
-                    <div className="flex items-center gap-3 mb-6">
-                        <Lock className="text-beige" size={24} />
-                        <h2 className="text-xl font-semibold text-beige">Security</h2>
+                <section>
+                    <div className="mb-4 flex items-center gap-2">
+                        <Lock className="text-ink-muted" size={18} strokeWidth={1.5} />
+                        <h2 className="text-[16px] font-medium text-ink">Security</h2>
                     </div>
 
                     <form onSubmit={handlePasswordUpdate} className="flex flex-col gap-4">
                         <input
                             type="password"
                             name="current"
-                            placeholder="Current Password"
+                            placeholder="Current password"
                             value={passwords.current}
                             onChange={handleChange}
                             required
-                            className="w-full px-5 py-4 rounded-xl text-beige text-md placeholder-beige/60 bg-black/20 border border-beige/30 focus:outline-none focus:border-beige transition-colors"
+                            className="w-full rounded-lg border border-line-strong bg-raised px-4 py-3 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20"
                         />
                         <input
                             type="password"
                             name="new"
-                            placeholder="New Password"
+                            placeholder="New password"
                             value={passwords.new}
                             onChange={handleChange}
                             required
-                            className="w-full px-5 py-4 rounded-xl text-beige text-md placeholder-beige/60 bg-black/20 border border-beige/30 focus:outline-none focus:border-beige transition-colors"
+                            className="w-full rounded-lg border border-line-strong bg-raised px-4 py-3 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20"
                         />
                         <input
                             type="password"
                             name="confirm"
-                            placeholder="Confirm New Password"
+                            placeholder="Confirm new password"
                             value={passwords.confirm}
                             onChange={handleChange}
                             required
-                            className="w-full px-5 py-4 rounded-xl text-beige text-md placeholder-beige/60 bg-black/20 border border-beige/30 focus:outline-none focus:border-beige transition-colors"
+                            className="w-full rounded-lg border border-line-strong bg-raised px-4 py-3 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20"
                         />
 
                         {status.error && (
-                            <div className="flex items-center gap-2 text-red-300 text-sm">
-                                <AlertCircle size={16} />
+                            <div className="flex items-center gap-2 text-[14px] text-danger">
+                                <AlertCircle size={16} strokeWidth={1.5} />
                                 <span>{status.error}</span>
                             </div>
                         )}
                         {status.success && (
-                            <div className="flex items-center gap-2 text-green-300 text-sm">
-                                <CheckCircle size={16} />
+                            <div className="flex items-center gap-2 text-[14px] text-positive">
+                                <CheckCircle size={16} strokeWidth={1.5} />
                                 <span>{status.success}</span>
                             </div>
                         )}
@@ -190,9 +190,9 @@ const Settings = () => {
                         <button
                             type="submit"
                             disabled={status.loading}
-                            className="mt-2 w-full md:w-auto self-start px-8 py-3 bg-teal-700 hover:bg-teal-600 disabled:bg-teal-900 disabled:cursor-not-allowed text-beige font-medium rounded-xl transition-colors"
+                            className="mt-2 h-10 w-full self-start rounded-lg bg-accent px-4 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
                         >
-                            {status.loading ? "Updating..." : "Update Password"}
+                            {status.loading ? "Updating..." : "Update password"}
                         </button>
                     </form>
                 </section>

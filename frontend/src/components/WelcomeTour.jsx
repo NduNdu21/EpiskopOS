@@ -6,25 +6,26 @@ const STEPS = [
     icon: Film,
     title: "Events",
     description:
-      "Plan and manage church services. Build an order of service with timed segments and assign teams to each part.",
+      "Plan services with an ordered run sheet, timed segments, and assigned teams.",
   },
   {
     icon: Radio,
-    title: "Live Service",
+    title: "Live service",
     description:
-      "Control the service in real time. Advance through segments, track timing, and keep every team in sync from one screen.",
+      "Run the service in real time. Advance segments, watch the countdown, and keep every team in sync.",
   },
   {
     icon: MessageSquare,
     title: "Messages",
     description:
-      "Communicate with your team. Send a broadcast to everyone or a direct message to a specific team.",
+      "Send broadcasts to the whole venue or direct updates to a specific team.",
   },
 ];
 
 export default function WelcomeTour({ onDismiss }) {
   const [step, setStep] = useState(0);
   const current = STEPS[step];
+  const Icon = current.icon;
   const isLast = step === STEPS.length - 1;
 
   const handleDismiss = () => {
@@ -33,57 +34,64 @@ export default function WelcomeTour({ onDismiss }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-ink-black/60 z-50 flex items-center justify-center px-6">
-      <div className="bg-white rounded-3xl w-full max-w-sm shadow-xl overflow-hidden">
-
-        {/* Header row */}
-        <div className="flex justify-between items-center px-6 pt-5">
-          <div className="flex gap-1.5">
+    <div className="fixed inset-0 bg-ink/40 z-50 flex items-center justify-center p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="welcome-tour-title"
+        className="bg-surface border border-line rounded-2xl w-full max-w-sm shadow-panel overflow-hidden animate-fade-rise"
+      >
+        <div className="flex justify-between items-center px-6 pt-5 pb-1">
+          <div className="flex gap-1.5" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
             {STEPS.map((_, i) => (
               <div
                 key={i}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === step ? "w-6 bg-dark-teal" : "w-1.5 bg-ash-grey/40"
+                className={`h-1 rounded-full transition-[width,background-color] duration-200 ease-ui ${
+                  i === step ? "w-6 bg-accent" : "w-2 bg-line-strong"
                 }`}
               />
             ))}
           </div>
           <button
+            type="button"
             onClick={handleDismiss}
-            className="text-ash-grey hover:text-ink-black transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-raised transition-colors duration-150 ease-ui"
             aria-label="Skip tour"
           >
-            <X size={20} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="px-6 py-8">
-          <div className="w-14 h-14 rounded-2xl bg-dark-teal/10 flex items-center justify-center mb-5">
-            <current.icon size={28} className="text-dark-teal" strokeWidth={1.5} />
+        <div className="px-6 py-6">
+          <div className="w-10 h-10 rounded-lg bg-accent-soft flex items-center justify-center mb-4">
+            <Icon size={18} className="text-accent" strokeWidth={1.5} />
           </div>
-          <h2 className="text-xl font-bold text-ink-black mb-2">{current.title}</h2>
-          <p className="text-ash-grey text-sm leading-relaxed">{current.description}</p>
+          <h2 id="welcome-tour-title" className="text-[18px] font-medium text-ink mb-2">
+            {current.title}
+          </h2>
+          <p className="text-[14px] text-ink-secondary leading-relaxed">
+            {current.description}
+          </p>
         </div>
 
-        {/* Actions */}
-        <div className="px-6 pb-6 flex gap-3">
+        <div className="px-6 pb-6 flex gap-2">
           {step > 0 && (
             <button
+              type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="flex-1 py-3 rounded-xl border border-ash-grey/40 text-ink-black text-sm font-medium hover:bg-ash-grey/10 transition-colors"
+              className="flex-1 h-10 rounded-lg border border-line-strong bg-surface text-ink text-[14px] font-medium hover:bg-raised active:scale-[0.98] transition-[background-color,transform] duration-150 ease-ui"
             >
               Back
             </button>
           )}
           <button
+            type="button"
             onClick={isLast ? handleDismiss : () => setStep((s) => s + 1)}
-            className="flex-1 py-3 rounded-xl bg-dark-teal text-white text-sm font-medium hover:opacity-90 transition-opacity"
+            className="flex-1 h-10 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-hover active:scale-[0.98] transition-[background-color,transform] duration-150 ease-ui"
           >
             {isLast ? "Get started" : "Next"}
           </button>
         </div>
-
       </div>
     </div>
   );

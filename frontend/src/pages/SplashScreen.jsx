@@ -6,7 +6,7 @@ function SplashScreen() {
     //const [count, setCount] = useState(0)
 
     return (
-        <div className='bg-gradient-to-b from-dark-teal to-ash-grey'>
+        <div className='min-h-dvh bg-canvas text-ink'>
             
         </div>
     )

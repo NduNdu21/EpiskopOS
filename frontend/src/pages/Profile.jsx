@@ -53,95 +53,95 @@ const Profile = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-dark-teal to-ash-grey">
-                <p className="text-beige text-lg">Loading profile...</p>
+            <div className="flex min-h-full items-center justify-center bg-canvas text-[14px] text-ink-secondary">
+                Loading profile...
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-dark-teal to-ash-grey p-6 md:p-12">
-            <div className="max-w-2xl mx-auto bg-white/10 border border-beige/20 rounded-3xl p-8 md:p-12 mt-10 shadow-xl">
-                <div className="flex items-center justify-between mb-8">
-                    <h1 className="text-3xl font-bold text-beige tracking-tight">Your Profile</h1>
+        <div className="min-h-full bg-canvas px-6 py-6 md:px-8">
+            <div className="mx-auto w-full max-w-[960px] rounded-xl border border-line bg-surface p-6 md:p-8">
+                <div className="mb-8 flex items-center justify-between">
+                    <h1 className="text-[28px] font-medium tracking-tight text-ink">Profile</h1>
                     {!editing && (
                         <button
                             onClick={startEditing}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/20 hover:bg-black/30 text-beige text-sm font-medium transition-colors"
+                            className="flex h-9 items-center gap-2 rounded-lg border border-line-strong px-3 text-[14px] font-medium text-ink-secondary transition-colors hover:bg-raised hover:text-ink"
                         >
-                            <Pencil size={16} />
+                            <Pencil size={16} strokeWidth={1.5} />
                             Edit
                         </button>
                     )}
                 </div>
 
-                <div className="flex flex-col md:flex-row items-center gap-8 mb-10">
-                    <div className="w-32 h-32 rounded-full bg-beige/10 border-2 border-beige flex items-center justify-center shrink-0">
-                        <User size={64} className="text-beige" />
+                <div className="mb-8 flex flex-col items-start gap-4 border-b border-line pb-8 md:flex-row md:items-center">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-line-strong bg-raised">
+                        <User size={24} strokeWidth={1.5} className="text-ink-secondary" />
                     </div>
-                    <div className="text-center md:text-left">
-                        <h2 className="text-2xl font-semibold text-beige">{user?.name || "Unknown User"}</h2>
-                        <p className="text-beige/70 mt-1 capitalize text-lg">{user?.role || "No Role Assigned"}</p>
+                    <div>
+                        <h2 className="text-[18px] font-medium text-ink">{user?.name || "Unknown user"}</h2>
+                        <p className="mt-1 text-[14px] text-ink-secondary capitalize">{user?.role || "No role assigned"}</p>
                     </div>
                 </div>
 
                 {editing ? (
-                    <form onSubmit={handleSave} className="space-y-6">
-                        <div className="bg-black/20 p-5 rounded-2xl">
-                            <label className="text-sm text-beige/60 uppercase tracking-wider mb-2 block">Name</label>
+                    <form onSubmit={handleSave} className="space-y-4">
+                        <div>
+                            <label className="mb-2 block text-[13px] font-medium text-ink-secondary">Name</label>
                             <input
                                 type="text"
                                 name="name"
                                 value={form.name}
                                 onChange={handleChange}
                                 required
-                                className="w-full bg-transparent text-beige text-lg border-b border-beige/30 focus:outline-none focus:border-beige pb-1"
+                                className="w-full rounded-lg border border-line-strong bg-raised px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
                             />
                         </div>
-                        <div className="bg-black/20 p-5 rounded-2xl">
-                            <label className="text-sm text-beige/60 uppercase tracking-wider mb-2 block">Username</label>
-                            <p className="text-beige text-lg">{user?.username}</p>
-                            <p className="text-beige/50 text-xs mt-1">Your username can't be changed here.</p>
+                        <div>
+                            <label className="mb-2 block text-[13px] font-medium text-ink-secondary">Username</label>
+                            <p className="rounded-lg border border-line bg-raised px-4 py-3 text-[14px] text-ink">{user?.username}</p>
+                            <p className="mt-2 text-[12px] text-ink-muted">Your username cannot be changed here</p>
                         </div>
 
                         {status.error && (
-                            <div className="flex items-center gap-2 text-red-300 text-sm">
-                                <AlertCircle size={16} />
+                            <div className="flex items-center gap-2 text-[14px] text-danger">
+                                <AlertCircle size={16} strokeWidth={1.5} />
                                 <span>{status.error}</span>
                             </div>
                         )}
 
-                        <div className="flex gap-3">
+                        <div className="flex gap-2">
                             <button
                                 type="submit"
                                 disabled={status.saving}
-                                className="px-8 py-3 bg-teal-700 hover:bg-teal-600 disabled:bg-teal-900 disabled:cursor-not-allowed text-beige font-medium rounded-xl transition-colors"
+                                className="h-10 rounded-lg bg-accent px-4 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {status.saving ? "Saving..." : "Save Changes"}
                             </button>
                             <button
                                 type="button"
                                 onClick={cancelEditing}
-                                className="flex items-center gap-2 px-6 py-3 bg-black/20 hover:bg-black/30 text-beige font-medium rounded-xl transition-colors"
+                                className="flex h-10 items-center gap-2 rounded-lg border border-line-strong px-4 text-[14px] font-medium text-ink-secondary transition-colors hover:bg-raised hover:text-ink"
                             >
-                                <X size={16} />
+                                <X size={16} strokeWidth={1.5} />
                                 Cancel
                             </button>
                         </div>
                     </form>
                 ) : (
-                    <div className="space-y-6">
-                        <div className="bg-black/20 p-5 rounded-2xl">
-                            <p className="text-sm text-beige/60 uppercase tracking-wider mb-1">Username</p>
-                            <p className="text-beige text-lg">{user?.username}</p>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="rounded-lg border border-line bg-raised p-4">
+                            <p className="mb-1 text-[13px] font-medium text-ink-secondary">Username</p>
+                            <p className="text-[14px] text-ink">{user?.username}</p>
                         </div>
-                        <div className="bg-black/20 p-5 rounded-2xl">
-                            <p className="text-sm text-beige/60 uppercase tracking-wider mb-1">Account Status</p>
-                            <p className="text-beige text-lg capitalize">{user?.status || "Active"}</p>
+                        <div className="rounded-lg border border-line bg-raised p-4">
+                            <p className="mb-1 text-[13px] font-medium text-ink-secondary">Account status</p>
+                            <p className="text-[14px] text-ink capitalize">{user?.status || "Active"}</p>
                         </div>
                         {status.success && (
-                            <div className="flex items-center gap-2 text-green-300 text-sm">
-                                <CheckCircle size={16} />
+                            <div className="flex items-center gap-2 text-[14px] text-positive">
+                                <CheckCircle size={16} strokeWidth={1.5} />
                                 <span>{status.success}</span>
                             </div>
                         )}
