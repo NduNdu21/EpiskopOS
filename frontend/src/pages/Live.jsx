@@ -511,18 +511,18 @@ const Live = () => {
             ) : (
               <p className="text-[14px] text-stage-muted">No messages</p>
             )}
-            {confirmEnd && (
-              <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 px-6">
-                <div role="dialog" aria-modal="true" aria-labelledby="end-service-title" className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-panel">
-                  <h2 id="end-service-title" className="mb-2 text-[18px] font-medium text-ink">End this service?</h2>
-                  <p className="mb-6 text-[14px] text-ink-secondary">The live session will close for everyone</p>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => setConfirmEnd(false)} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">Keep live</button>
-                    <button type="button" onClick={handleEnd} disabled={actionLoading} className="h-10 flex-1 rounded-lg bg-danger text-[14px] font-medium text-white disabled:opacity-50">{actionLoading ? "Ending..." : "End service"}</button>
-                  </div>
-                </div>
-              </div>
-            )}
+          </div>
+        </div>
+      )}
+      {confirmEnd && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 px-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="end-service-title" className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-panel">
+            <h2 id="end-service-title" className="mb-2 text-[18px] font-medium text-ink">End this service?</h2>
+            <p className="mb-6 text-[14px] text-ink-secondary">The live session will close for everyone</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setConfirmEnd(false)} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">Keep live</button>
+              <button type="button" onClick={handleEnd} disabled={actionLoading} className="h-10 flex-1 rounded-lg bg-danger text-[14px] font-medium text-white disabled:opacity-50">{actionLoading ? "Ending..." : "End service"}</button>
+            </div>
           </div>
         </div>
       )}
