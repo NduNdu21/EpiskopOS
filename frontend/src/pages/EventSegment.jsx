@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ChevronLeft, Plus, GripVertical } from "lucide-react";
+import { ChevronLeft, Plus, GripVertical, Clock, X } from "lucide-react";
 import { getEvents, getSegments, createSegment, updateSegment, deleteSegment, goLive } from "../api";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -8,71 +8,66 @@ import { CSS } from "@dnd-kit/utilities";
 
 const TEAMS = ["admin", "lighting", "sound", "media"];
 
-// Static class names on purpose — Tailwind's JIT scanner only picks up
-// literal class strings, not runtime-interpolated ones (same reason
-// text-off-white silently failed before it was hardcoded in the config).
+// Static class names keep each segment type's dot and background in Tailwind's scanned output.
 const TYPE_META = {
     praise_worship: {
         label: "Praise & Worship",
-        dot: "bg-[#C5AFEE]",
-        border: "border-l-[#C5AFEE]",
-        chip: "bg-[#C5AFEE]/10 text-[#C5AFEE]",
+        dot: "bg-[#2D6A4F]",
+        background: "bg-[#2D6A4F]",
     },
     preaching: {
         label: "Preaching",
-        dot: "bg-[#E99998]",
-        border: "border-l-[#E99998]",
-        chip: "bg-[#E99998]/10 text-[#E99998]",
+        dot: "bg-[#124559]",
+        background: "bg-[#124559]",
     },
     prayer: {
         label: "Prayer",
-        dot: "bg-[#ACF58B]",
-        border: "border-l-[#ACF58B]",
-        chip: "bg-[#ACF58B]/10 text-[#ACF58B]",
+        dot: "bg-[#6D597A]",
+        background: "bg-[#6D597A]",
     },
     ministration: {
         label: "Ministration",
-        dot: "bg-[#FEBF7A]",
-        border: "border-l-[#FEBF7A]",
-        chip: "bg-[#FEBF7A]/10 text-[#FEBF7A]",
+        dot: "bg-[#98503D]",
+        background: "bg-[#98503D]",
     },
     offering: {
         label: "Offering",
-        dot: "bg-[#8CC0F0]",
-        border: "border-l-[#8CC0F0]",
-        chip: "bg-[#8CC0F0]/10 text-[#8CC0F0]",
+        dot: "bg-[#80602D]",
+        background: "bg-[#80602D]",
     },
     announcements: {
         label: "Announcements",
-        dot: "bg-[#FFFF69]",
-        border: "border-l-[#FFFF69]",
-        chip: "bg-[#FFFF69]/10 text-[#FFFF69]",
+        dot: "bg-[#496D8B]",
+        background: "bg-[#496D8B]",
     },
     first_timers: {
-        label: "First Timers",
-        dot: "bg-[#FFA6FF]",
-        border: "border-l-[#FFA6FF]",
-        chip: "bg-[#FFA6FF]/30 text-ink-black",
+        label: "First timers",
+        dot: "bg-[#8A6687]",
+        background: "bg-[#8A6687]",
     },
     grace: {
         label: "Grace",
-        dot: "bg-[#ACF58A]",
-        border: "border-l-[#ACF58A]",
-        chip: "bg-[#ACF58A]/40 text-ink-black",
+        dot: "bg-[#66785B]",
+        background: "bg-[#66785B]",
     },
     setup: {
         label: "Setup",
-        dot: "bg-[#D9D9D9]",
-        border: "border-l-[#D9D9D9]",
-        chip: "bg-[#D9D9D9]/40 text-ink-black",
+        dot: "bg-[#64748B]",
+        background: "bg-[#64748B]",
     },
 };
 
 const SEGMENT_TYPES = Object.keys(TYPE_META);
 
+const formatTimelineTime = (eventDate, offsetMinutes) =>
+    new Date(new Date(eventDate).getTime() + offsetMinutes * 60_000).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+
 const TypeSelector = ({ selected, onChange }) => (
     <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-ink-black/70 pl-1">Type</label>
+        <label className="pl-1 text-[13px] font-medium text-ink-secondary">Type</label>
         <div className="flex flex-wrap gap-2">
             {SEGMENT_TYPES.map((type) => {
                 const isSelected = selected === type;
@@ -82,9 +77,9 @@ const TypeSelector = ({ selected, onChange }) => (
                         key={type}
                         type="button"
                         onClick={() => onChange(isSelected ? "" : type)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${isSelected
-                            ? `${meta.chip} border-transparent ring-1 ring-inset ring-black/10`
-                            : "bg-gray-50 text-gray-400 border-gray-200"
+                        className={`flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors ${isSelected
+                            ? "border-accent/30 bg-accent-soft text-ink"
+                            : "border-line bg-surface text-ink-secondary hover:bg-raised"
                             }`}
                     >
                         <span className={`w-2 h-2 rounded-full ring-1 ring-black/10 ${meta.dot}`} />
@@ -98,7 +93,7 @@ const TypeSelector = ({ selected, onChange }) => (
 
 const TeamSelector = ({ selected, onChange }) => (
     <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-ink-black/70 pl-1">Teams</label>
+        <label className="pl-1 text-[13px] font-medium text-ink-secondary">Teams</label>
         <div className="flex flex-wrap gap-2">
             {TEAMS.map((team) => {
                 const isSelected = selected.includes(team);
@@ -113,9 +108,9 @@ const TeamSelector = ({ selected, onChange }) => (
                                     : [...selected, team]
                             )
                         }
-                        className={`px-3 py-1.5 rounded-full text-sm font-medium capitalize border transition-colors ${isSelected
-                            ? "bg-dark-teal text-white border-dark-teal"
-                            : "bg-gray-50 text-gray-400 border-gray-200"
+                        className={`h-9 rounded-lg border px-3 text-[13px] font-medium capitalize transition-colors ${isSelected
+                            ? "bg-accent text-white border-accent"
+                            : "bg-surface text-ink-secondary border-line hover:bg-raised"
                             }`}
                     >
                         {team}
@@ -126,7 +121,7 @@ const TeamSelector = ({ selected, onChange }) => (
     </div>
 );
 
-const SortableSegmentCard = ({ seg, isAdmin, onTap }) => {
+const SortableSegmentCard = ({ seg, isAdmin, onTap, startAt, endAt }) => {
     const {
         attributes,
         listeners,
@@ -148,13 +143,16 @@ const SortableSegmentCard = ({ seg, isAdmin, onTap }) => {
         <div
             ref={setNodeRef}
             style={style}
-            className={`bg-white rounded-2xl px-4 py-4 shadow-sm flex items-start gap-3 border-l-4 ${typeMeta ? typeMeta.border : "border-l-gray-200"
+            className={`flex items-start gap-3 rounded-xl border px-4 py-4 ${typeMeta
+                ? `${typeMeta.background} border-white/15 text-white`
+                : "border-line bg-surface text-ink"
                 }`}
         >
             {/* Drag handle — only visible to admins */}
             {isAdmin && (
                 <button
-                    className="mt-0.5 text-gray-300 hover:text-gray-400 touch-none flex-shrink-0"
+                    aria-label={`Reorder ${seg.title}`}
+                    className={`mt-0.5 shrink-0 touch-none ${typeMeta ? "text-white/70 hover:text-white" : "text-ink-muted hover:text-ink"}`}
                     {...attributes}
                     {...listeners}
                 >
@@ -167,28 +165,32 @@ const SortableSegmentCard = ({ seg, isAdmin, onTap }) => {
                 className="flex-1 cursor-pointer"
                 onClick={() => onTap(seg)}
             >
-                <div className="flex items-center justify-between">
-                    <h4 className="text-ink-black font-semibold">{seg.title}</h4>
-                    <span className="text-ink-black font-medium text-sm ml-4">
+                <div className={`mb-2 flex items-center gap-2 font-mono text-[12px] tabular-nums ${typeMeta ? "text-white/80" : "text-ink-muted"}`}>
+                    <Clock size={14} strokeWidth={1.5} />
+                    <span>{startAt}–{endAt}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                    <h4 className="text-[15px] font-medium">{seg.title}</h4>
+                    <span className={`shrink-0 font-mono text-[13px] tabular-nums ${typeMeta ? "text-white/90" : "text-ink-secondary"}`}>
                         {seg.duration_minutes} min
                     </span>
                 </div>
 
                 {typeMeta && (
                     <span
-                        className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium mt-2 ${typeMeta.chip}`}
+                        className="mt-2 inline-flex items-center gap-2 rounded-md bg-white/15 px-2 py-1 text-[12px] font-medium text-white"
                     >
-                        <span className={`w-1.5 h-1.5 rounded-full ring-1 ring-black/10 ${typeMeta.dot}`} />
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
                         {typeMeta.label}
                     </span>
                 )}
 
                 {seg.teams?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
                         {seg.teams.map((team) => (
                             <span
                                 key={team}
-                                className="bg-dark-teal/10 text-dark-teal text-xs px-2.5 py-1 rounded-full capitalize font-medium"
+                                className={`rounded-md px-2 py-1 text-[12px] font-medium capitalize ${typeMeta ? "bg-white/15 text-white" : "bg-accent-soft text-accent"}`}
                             >
                                 {team}
                             </span>
@@ -197,7 +199,7 @@ const SortableSegmentCard = ({ seg, isAdmin, onTap }) => {
                 )}
 
                 {seg.notes && (
-                    <p className="text-gray-400 text-sm mt-1.5">{seg.notes}</p>
+                    <p className={`mt-2 text-[14px] leading-5 ${typeMeta ? "text-white/90" : "text-ink-secondary"}`}>{seg.notes}</p>
                 )}
             </div>
         </div>
@@ -215,7 +217,7 @@ const SegmentFormFields = ({ values, onChangeField, onTeamsChange, onTypeChange 
             value={values.title}
             onChange={onChangeField}
             placeholder="Segment title"
-            className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+            className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
         />
         <div className="flex flex-col gap-1">
             <input
@@ -224,7 +226,7 @@ const SegmentFormFields = ({ values, onChangeField, onTeamsChange, onTypeChange 
                 value={values.duration_minutes}
                 onChange={onChangeField}
                 placeholder="Duration in minutes"
-                className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+                className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
             />
             {values.duration_minutes !== "" && (
                 Number(values.duration_minutes) < 2 ? (
@@ -247,7 +249,7 @@ const SegmentFormFields = ({ values, onChangeField, onTeamsChange, onTypeChange 
             value={values.notes}
             onChange={onChangeField}
             placeholder="Notes (optional)"
-            className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+            className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
         />
     </>
 );
@@ -270,6 +272,7 @@ const EventSegment = () => {
 
     // Edit form
     const [editingSegment, setEditingSegment] = useState(null);
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const [editForm, setEditForm] = useState(EMPTY_SEGMENT_FORM);
     const [editLoading, setEditLoading] = useState(false);
     const [editError, setEditError] = useState("");
@@ -402,11 +405,11 @@ const EventSegment = () => {
     };
 
     const handleDeleteSegment = async () => {
-        if (!window.confirm("Delete this segment?")) return;
         try {
             setEditLoading(true);
             await deleteSegment(id, editingSegment.id);
             setEditingSegment(null);
+            setConfirmDelete(false);
             fetchData();
         } catch (err) {
             if (!navigator.onLine || err.message === "Failed to fetch") {
@@ -458,149 +461,135 @@ const EventSegment = () => {
         });
     };
 
+    let elapsedMinutes = 0;
+    const timelineSegments = segments.map((seg) => {
+        const startAt = formatTimelineTime(event?.event_date, elapsedMinutes);
+        elapsedMinutes += Number(seg.duration_minutes) || 0;
+        return {
+            ...seg,
+            startAt,
+            endAt: formatTimelineTime(event?.event_date, elapsedMinutes),
+        };
+    });
+
     if (loading) {
         return (
-            <div className="min-h-screen bg-beige flex items-center justify-center">
-                <p className="text-gray-500">Loading...</p>
+            <div className="flex min-h-full items-center justify-center bg-canvas text-[14px] text-ink-secondary">
+                Loading
             </div>
         );
     }
 
     if (!event) {
         return (
-            <div className="min-h-screen bg-beige flex items-center justify-center">
-                <p className="text-gray-500">Event not found.</p>
+            <div className="flex min-h-full items-center justify-center bg-canvas text-[14px] text-ink-secondary">
+                Event not found
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-beige flex flex-col">
-
-            {/* Header */}
-            <div className="flex items-center gap-3 px-6 pt-6 pb-4">
-                <button onClick={() => navigate("/events")} className="text-dark-teal">
-                    <ChevronLeft size={24} />
+        <div className="min-h-full bg-canvas">
+            <header className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 py-5 md:px-8">
+                <button onClick={() => navigate("/events")} aria-label="Back to events" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised">
+                    <ChevronLeft size={18} strokeWidth={1.5} />
                 </button>
-                <h1 className="text-lg font-bold text-ink-black">{event.title}</h1>
-            </div>
+                <h1 className="truncate text-[20px] font-medium text-ink">{event.title}</h1>
+            </header>
 
-            <div className="flex-1 px-6 pb-24 overflow-y-auto">
-
-                {/* Event Summary Card */}
-                <div className="bg-dark-teal rounded-2xl px-6 py-5 mb-6">
-                    <h2 className="text-white font-bold text-2xl leading-tight mb-2">
-                        {event.title}
-                    </h2>
-                    <p className="text-white/70 text-sm mb-4">
-                        {formatDate(event.event_date)} · {formatTime(event.event_date)}
-                        {event.duration_hours ? ` · ${event.duration_hours} hr` : ""}
-                    </p>
-                    <span className="bg-white/20 text-white text-xs px-3 py-1 rounded-full">
-                        {segments.length} segment{segments.length !== 1 ? "s" : ""}
-                    </span>
-
-                    {isAdmin && (
-                        <div className="mt-4">
-                            {isLive ? (
-                                <span className="flex items-center gap-2 text-sm text-white/80 font-medium">
-                                    <span className="relative flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                                    </span>
-                                    Service is live
-                                </span>
-                            ) : (
-                                <button
-                                    onClick={handleGoLive}
-                                    disabled={goLiveLoading || segments.length === 0}
-                                    className="bg-white/20 hover:bg-white/30 text-white text-sm font-semibold px-4 py-2 rounded-xl disabled:opacity-40 transition-colors"
-                                >
-                                    {goLiveLoading ? "Going live…" : "Go Live"}
-                                </button>
-                            )}
-                            {goLiveError && (
-                                <p className="text-red-300 text-xs mt-2">{goLiveError}</p>
-                            )}
+            <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-4 pb-24 md:px-8 lg:grid-cols-[320px_minmax(0,1fr)]">
+                <aside className="space-y-4">
+                    <div className="rounded-xl border border-stage-line bg-stage-bg p-5 text-stage-ink">
+                        <p className="mb-2 text-[13px] text-stage-secondary">Service overview</p>
+                        <h2 className="text-[20px] font-medium leading-7">{event.title}</h2>
+                        <p className="mt-3 text-[13px] text-stage-secondary">
+                            {formatDate(event.event_date)} · {formatTime(event.event_date)}
+                        </p>
+                        <div className="mt-4 flex flex-wrap gap-2 font-mono text-[12px] tabular-nums text-stage-secondary">
+                            <span className="rounded-md bg-stage-raised px-2 py-1">{segments.length} segments</span>
+                            <span className="rounded-md bg-stage-raised px-2 py-1">{elapsedMinutes} min planned</span>
                         </div>
-                    )}
-                </div>
+                        {isAdmin && (
+                            <div className="mt-5 border-t border-stage-line pt-4">
+                                {isLive ? (
+                                    <span className="flex items-center gap-2 text-[14px] font-medium text-stage-ink">
+                                        <span className="h-2 w-2 rounded-full bg-live" />
+                                        Service is live
+                                    </span>
+                                ) : (
+                                    <button
+                                        onClick={handleGoLive}
+                                        disabled={goLiveLoading || segments.length === 0}
+                                        className="h-10 rounded-lg bg-stage-ink px-4 text-[14px] font-medium text-stage-bg transition-colors hover:bg-white disabled:opacity-40"
+                                    >
+                                        {goLiveLoading ? "Going live…" : "Go live"}
+                                    </button>
+                                )}
+                                {goLiveError && <p className="mt-2 text-[13px] text-stage-danger">{goLiveError}</p>}
+                            </div>
+                        )}
+                    </div>
+                    <div className="rounded-xl border border-line bg-surface p-4">
+                        <p className="text-[13px] font-medium text-ink-secondary">Planned runtime</p>
+                        <p className="mt-2 font-mono text-[28px] tabular-nums text-ink">{elapsedMinutes}<span className="ml-1 text-[14px] text-ink-muted">min</span></p>
+                        {segments.length > 0 && (
+                            <p className="mt-2 font-mono text-[12px] tabular-nums text-ink-muted">
+                                {formatTime(event.event_date)}–{formatTimelineTime(event.event_date, elapsedMinutes)}
+                            </p>
+                        )}
+                    </div>
+                </aside>
 
-                {/* Order of Service */}
-                <div className="mb-4">
-                    <h3 className="text-xs font-bold text-gray-500 tracking-widest uppercase mb-3">
-                        Order of Service
-                    </h3>
-
-                    {segments.length === 0 ? (
-                        <p className="text-gray-400 text-sm">No segments added yet.</p>
+                <section className="min-w-0">
+                    <div className="mb-4 flex items-center justify-between gap-4">
+                        <h2 className="text-[18px] font-medium text-ink">Order of service</h2>
+                        {isAdmin && (
+                            <button onClick={() => setShowForm(true)} className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover">
+                                <Plus size={16} strokeWidth={1.5} />
+                                Add segment
+                            </button>
+                        )}
+                    </div>
+                    {timelineSegments.length === 0 ? (
+                        <p className="rounded-xl border border-line bg-surface p-5 text-[14px] text-ink-muted">No segments added yet</p>
                     ) : (
-                        <DndContext
-                            sensors={sensors}
-                            collisionDetection={closestCenter}
-                            onDragEnd={handleDragEnd}
-                        >
-                            <SortableContext
-                                items={segments.map((s) => s.id)}
-                                strategy={verticalListSortingStrategy}
-                            >
+                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                            <SortableContext items={timelineSegments.map((s) => s.id)} strategy={verticalListSortingStrategy}>
                                 <div className="flex flex-col gap-3">
-                                    {segments.map((seg) => (
+                                    {timelineSegments.map((seg) => (
                                         <SortableSegmentCard
                                             key={seg.id}
                                             seg={seg}
                                             isAdmin={isAdmin}
                                             onTap={openEditModal}
+                                            startAt={seg.startAt}
+                                            endAt={seg.endAt}
                                         />
                                     ))}
                                 </div>
                             </SortableContext>
                         </DndContext>
                     )}
-                </div>
-
-                {/* Add Segment Button (admin only) */}
-                {isAdmin && (
-                    <button
-                        onClick={() => setShowForm(true)}
-                        className="w-full py-4 rounded-2xl border-2 border-dashed border-dark-teal/50 text-dark-teal font-medium flex items-center justify-center gap-2 hover:bg-ash-grey/20 transition-colors mt-2"
-                    >
-                        <Plus size={20} />
-                        Add segment
-                    </button>
-                )}
+                </section>
             </div>
 
-            {/* Create Segment Modal */}
             {showForm && (
-                <div className="fixed inset-0 bg-black/40 z-50 flex items-end">
-                    <div className="bg-white w-full rounded-t-3xl px-6 py-8 max-h-[90vh] overflow-y-auto">
-                        <h2 className="text-xl font-bold text-ink-black mb-6">New Segment</h2>
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 md:items-center md:p-4">
+                    <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-surface px-6 py-8 md:max-w-lg md:rounded-2xl">
+                        <h2 className="mb-6 text-[20px] font-medium text-ink">New segment</h2>
                         <form onSubmit={handleCreateSegment} className="flex flex-col gap-4" noValidate>
                             <SegmentFormFields
                                 values={form}
                                 onChangeField={handleFormChange}
-                                onTeamsChange={(teams) =>
-                                    setForm((prev) => ({ ...prev, teams }))
-                                }
-                                onTypeChange={(type) =>
-                                    setForm((prev) => ({ ...prev, type }))
-                                }
+                                onTeamsChange={(teams) => setForm((prev) => ({ ...prev, teams }))}
+                                onTypeChange={(type) => setForm((prev) => ({ ...prev, type }))}
                             />
-                            {formError && <p className="text-red-500 text-sm">{formError}</p>}
-                            <div className="flex gap-3 mt-2">
-                                <button
-                                    type="submit"
-                                    disabled={formLoading}
-                                    className="flex-1 bg-dark-teal text-white py-3 rounded-xl font-medium hover:opacity-90 disabled:opacity-60"
-                                >
-                                    {formLoading ? "Adding..." : "Add Segment"}
+                            {formError && <p className="text-[14px] text-danger">{formError}</p>}
+                            <div className="mt-2 flex gap-2">
+                                <button type="submit" disabled={formLoading} className="h-10 flex-1 rounded-lg bg-accent text-[14px] font-medium text-white disabled:opacity-50">
+                                    {formLoading ? "Adding..." : "Add segment"}
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setShowForm(false); setFormError(""); }}
-                                    className="flex-1 bg-gray-100 text-ink-black py-3 rounded-xl font-medium hover:bg-gray-200"
-                                >
+                                <button type="button" onClick={() => { setShowForm(false); setFormError(""); }} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">
                                     Cancel
                                 </button>
                             </div>
@@ -609,48 +598,47 @@ const EventSegment = () => {
                 </div>
             )}
 
-            {/* Edit Segment Modal */}
             {editingSegment && (
-                <div className="fixed inset-0 bg-black/40 z-50 flex items-end">
-                    <div className="bg-white w-full rounded-t-3xl px-6 py-8 max-h-[90vh] overflow-y-auto">
-                        <h2 className="text-xl font-bold text-ink-black mb-6">Edit Segment</h2>
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 md:items-center md:p-4">
+                    <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-surface px-6 py-8 md:max-w-lg md:rounded-2xl">
+                        <div className="mb-6 flex items-center justify-between">
+                            <h2 className="text-[20px] font-medium text-ink">Edit segment</h2>
+                            <button type="button" onClick={() => { setEditingSegment(null); setEditError(""); }} aria-label="Close dialog" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-raised">
+                                <X size={16} strokeWidth={1.5} />
+                            </button>
+                        </div>
                         <form onSubmit={handleUpdateSegment} className="flex flex-col gap-4" noValidate>
                             <SegmentFormFields
                                 values={editForm}
                                 onChangeField={handleEditFormChange}
-                                onTeamsChange={(teams) =>
-                                    setEditForm((prev) => ({ ...prev, teams }))
-                                }
-                                onTypeChange={(type) =>
-                                    setEditForm((prev) => ({ ...prev, type }))
-                                }
+                                onTeamsChange={(teams) => setEditForm((prev) => ({ ...prev, teams }))}
+                                onTypeChange={(type) => setEditForm((prev) => ({ ...prev, type }))}
                             />
-                            {editError && <p className="text-red-500 text-sm">{editError}</p>}
-                            <div className="flex gap-3 mt-2">
-                                <button
-                                    type="submit"
-                                    disabled={editLoading}
-                                    className="flex-1 bg-dark-teal text-white py-3 rounded-xl font-medium hover:opacity-90 disabled:opacity-60"
-                                >
-                                    {editLoading ? "Saving..." : "Save Changes"}
+                            {editError && <p className="text-[14px] text-danger">{editError}</p>}
+                            <div className="mt-2 flex gap-2">
+                                <button type="submit" disabled={editLoading} className="h-10 flex-1 rounded-lg bg-accent text-[14px] font-medium text-white disabled:opacity-50">
+                                    {editLoading ? "Saving..." : "Save changes"}
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setEditingSegment(null); setEditError(""); }}
-                                    className="flex-1 bg-gray-100 text-ink-black py-3 rounded-xl font-medium hover:bg-gray-200"
-                                >
+                                <button type="button" onClick={() => { setEditingSegment(null); setEditError(""); }} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">
                                     Cancel
                                 </button>
                             </div>
-                            <button
-                                type="button"
-                                onClick={handleDeleteSegment}
-                                disabled={editLoading}
-                                className="w-full py-3 rounded-xl font-medium text-red-500 border border-red-200 hover:bg-red-50 disabled:opacity-60 transition-colors"
-                            >
-                                Delete Segment
+                            <button type="button" onClick={() => setConfirmDelete(true)} disabled={editLoading} className="h-10 w-full rounded-lg border border-danger-line text-[14px] font-medium text-danger hover:bg-danger-soft disabled:opacity-50">
+                                Delete segment
                             </button>
                         </form>
+                    </div>
+                </div>
+            )}
+            {confirmDelete && editingSegment && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 px-6">
+                    <div role="dialog" aria-modal="true" aria-labelledby="delete-segment-title" className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-panel">
+                        <h2 id="delete-segment-title" className="mb-2 text-[18px] font-medium text-ink">Delete segment?</h2>
+                        <p className="mb-6 text-[14px] text-ink-secondary">{editingSegment.title} will be removed from the run sheet</p>
+                        <div className="flex gap-2">
+                            <button type="button" onClick={() => setConfirmDelete(false)} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">Cancel</button>
+                            <button type="button" onClick={handleDeleteSegment} disabled={editLoading} className="h-10 flex-1 rounded-lg bg-danger text-[14px] font-medium text-white disabled:opacity-50">{editLoading ? "Deleting..." : "Delete segment"}</button>
+                        </div>
                     </div>
                 </div>
             )}

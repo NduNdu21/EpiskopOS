@@ -2,3 +2,68 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html {
+    background-color: #F6F7F8;
+    color: #11181C;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    background-color: #F6F7F8;
+    color: #11181C;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #124559;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .animate-fade-rise {
+    animation: fade-rise 320ms var(--ease-ui) both;
+  }
+
+  .animate-live-dot {
+    animation: live-dot 2s ease-in-out infinite;
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes live-dot {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-rise,
+  .animate-live-dot {
+    animation: none;
+  }
+}
+

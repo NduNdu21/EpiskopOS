@@ -2,8 +2,9 @@
 //Imports
 import { useState } from "react";
 import { registerUser } from "../api";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import AuthShell from "../components/AuthShell";
 
 const ROLES = ["sound", "lighting", "media"];
 
@@ -56,7 +57,7 @@ const validate = (form) => {
 
 const FieldError = ({ message }) =>
   message ? (
-    <p className="text-red-300 text-xs mt-1 pl-1">{message}</p>
+    <p className="mt-1 pl-1 text-[12px] text-danger">{message}</p>
   ) : null;
 
 const Register = () => {
@@ -74,7 +75,6 @@ const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registered, setRegistered] = useState(false);
-  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -100,10 +100,8 @@ const Register = () => {
       setLoading(true);
       // Strip confirmPassword before sending to API
       const { confirmPassword: _confirmPassword, ...payload } = form;
-      const data = await registerUser(payload);
+      await registerUser(payload);
       setRegistered(true);
-      alert(data?.message || "Registered successfully.");
-      navigate("/login");
     } catch (err) {
       setServerError(err?.message || "Registration failed. Please try again.");
     } finally {
@@ -113,44 +111,33 @@ const Register = () => {
 
   //Styling for all input fields 
   const inputClass = (field) =>
-    `w-full px-6 py-4 rounded-2xl text-beige text-lg placeholder-beige/70 outline-none bg-white/15 border transition-colors ${fieldErrors[field]
-      ? "border-red-400"
-      : "border-beige/60 focus:border-beige"
+    `w-full rounded-lg border bg-raised px-4 py-3 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20 ${fieldErrors[field]
+      ? "border-danger"
+      : "border-line-strong"
     }`;
 
   // Early return for successful registration
   if (registered) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-dark-teal to-ash-grey">
-        <div className="w-full max-w-sm px-8 text-center">
-          <h1 className="text-5xl font-bold text-beige tracking-tight mb-10">EpiskopOS</h1>
-          <div className="bg-white/10 border border-beige/20 rounded-2xl px-6 py-8">
-            <h2 className="text-xl font-semibold text-beige mb-3">Registration submitted</h2>
-            <p className="text-beige/70 text-sm leading-relaxed mb-6">
+      <AuthShell>
+          <div className="rounded-xl border border-line bg-surface px-6 py-8">
+            <h1 className="mb-3 text-[20px] font-medium text-ink">Registration submitted</h1>
+            <p className="mb-6 text-[14px] leading-relaxed text-ink-secondary">
               Your account is awaiting admin approval. You will be able to log in
               once an admin has reviewed your registration.
             </p>
-            <Link to="/login" className="text-beige/90 underline text-sm hover:opacity-100">
-              Back to login
+            <Link to="/login" className="text-[14px] font-medium text-accent underline underline-offset-2">
+              Return to sign in
             </Link>
           </div>
-        </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-dark-teal to-ash-grey">
-
-      <div className="w-full max-w-sm px-8 flex flex-col items-center">
-
-        <div className="mb-16 text-center">
-          <h1 className="text-5xl font-bold text-beige tracking-tight">EpiskopOS</h1>
-          <p className="text-beige text-lg mt-2 opacity-80">an Overseer</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4" noValidate>
-          <h2 className="text-xl mb-2 font-semibold text-beige">Register</h2>
+    <AuthShell>
+        <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4 rounded-xl border border-line bg-surface p-6" noValidate>
+          <h1 className="text-[24px] font-medium text-ink">Create your account</h1>
 
           {/* Full Name */}
           <div className="flex flex-col gap-1">
@@ -216,9 +203,9 @@ const Register = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-beige/60 hover:text-beige transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
               >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
             <FieldError message={fieldErrors.password} />
@@ -241,9 +228,9 @@ const Register = () => {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-beige/60 hover:text-beige transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
               >
-                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                {showConfirmPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
             <FieldError message={fieldErrors.confirmPassword} />
@@ -251,7 +238,7 @@ const Register = () => {
 
           {/* Role */}
           <div className="flex flex-col gap-2">
-            <label htmlFor="role" className="text-beige/80 text-sm font-medium pl-1">Role</label>
+            <label htmlFor="role" className="pl-1 text-[13px] font-medium text-ink-secondary">Role</label>
             <select
               id="role"
               name="role"
@@ -259,12 +246,12 @@ const Register = () => {
               onChange={handleChange}
               className={`${inputClass("role")} appearance-none`}
             >
-              <option value="" disabled className="text-ink-black bg-beige">
+              <option value="" disabled className="text-ink bg-canvas">
                 Select your role
               </option>
               {ROLES.map((r) => (
-                <option key={r} value={r} className="text-ink-black bg-beige capitalize">
-                  {r.charAt(0).toUpperCase() + r.slice(1)}
+                <option key={r} value={r} className="text-ink bg-canvas capitalize">
+                  {r === "lighting" ? "Lighting" : r.charAt(0).toUpperCase() + r.slice(1)}
                 </option>
               ))}
             </select>
@@ -273,7 +260,7 @@ const Register = () => {
 
           {/* Server error */}
           {serverError && (
-            <p className="text-sm text-red-300 bg-red-900/30 border border-red-400/40 rounded-xl px-4 py-3">
+            <p className="rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-[14px] text-danger">
               {serverError}
             </p>
           )}
@@ -282,26 +269,25 @@ const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="px-12 py-3 rounded-full text-beige text-lg tracking-wide bg-ash-grey/30 border border-ash-grey hover:bg-ash-grey/50 disabled:opacity-60 transition-colors"
+            className="h-11 rounded-lg bg-accent px-5 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60"
           >
-            {loading ? "Registering..." : "Register"}
+            {loading ? "Creating account..." : "Create account"}
           </button>
 
-          <p className="mt-6 text-beige/60 text-sm text-center">
+          <p className="mt-2 text-center text-[13px] text-ink-secondary">
             Already have an account?{" "}
-            <Link to="/login" className="text-beige/90 underline hover:opacity-100">
+            <Link to="/login" className="font-medium text-accent underline underline-offset-2">
               Sign in
             </Link>
           </p>
-          <p className="text-beige/60 text-sm text-center">
+          <p className="text-center text-[13px] text-ink-secondary">
             Setting up a new organization?{" "}
-            <Link to="/register/organization" className="text-beige/90 underline hover:opacity-100">
+            <Link to="/register/organization" className="font-medium text-accent underline underline-offset-2">
               Create one instead
             </Link>
           </p>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 };
 

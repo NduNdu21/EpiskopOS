@@ -2,6 +2,7 @@ import { useState } from "react";
 import { registerOrganization } from "../api";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Copy, Check } from "lucide-react";
+import AuthShell from "../components/AuthShell";
 
 const usernameRegex = /^[a-zA-Z0-9._-]{3,50}$/;
 const inviteCodeRegex = /^[a-zA-Z0-9]{4,20}$/;
@@ -48,7 +49,7 @@ const validate = (form) => {
 };
 
 const FieldError = ({ message }) =>
-  message ? <p className="text-red-300 text-xs mt-1 pl-1">{message}</p> : null;
+  message ? <p className="mt-1 pl-1 text-[12px] text-danger">{message}</p> : null;
 
 const CreateOrganization = () => {
   const [form, setForm] = useState({
@@ -107,59 +108,49 @@ const CreateOrganization = () => {
   };
 
   const inputClass = (field) =>
-    `w-full px-6 py-4 rounded-2xl text-beige text-lg placeholder-beige/70 outline-none bg-white/15 border transition-colors ${
-      fieldErrors[field] ? "border-red-400" : "border-beige/60 focus:border-beige"
+    `w-full rounded-lg border bg-raised px-4 py-3 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20 ${
+      fieldErrors[field] ? "border-danger" : "border-line-strong"
     }`;
 
   if (result) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-dark-teal to-ash-grey">
-        <div className="w-full max-w-sm px-8 text-center">
-          <h1 className="text-5xl font-bold text-beige tracking-tight mb-10">EpiskopOS</h1>
-          <div className="bg-white/10 border border-beige/20 rounded-2xl px-6 py-8">
-            <h2 className="text-xl font-semibold text-beige mb-3">Organization created</h2>
-            <p className="text-beige/70 text-sm leading-relaxed mb-6">
+      <AuthShell>
+          <div className="rounded-xl border border-line bg-surface px-6 py-8">
+            <h1 className="mb-3 text-[20px] font-medium text-ink">Organization created</h1>
+            <p className="mb-6 text-[14px] leading-relaxed text-ink-secondary">
               Share this invite code with your team so they can join. Write it
               down somewhere safe — you'll need it yourself to log back in.
             </p>
 
-            <div className="flex items-center justify-between gap-3 bg-white/15 border border-beige/40 rounded-2xl px-5 py-4 mb-6">
-              <span className="text-beige text-xl font-mono tracking-widest">{result.inviteCode}</span>
+            <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-line-strong bg-raised px-4 py-3">
+              <span className="font-mono text-[16px] font-medium tracking-[0.04em] text-ink">{result.inviteCode}</span>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="text-beige/70 hover:text-beige transition-colors shrink-0"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
                 aria-label="Copy invite code"
               >
-                {copied ? <Check size={20} /> : <Copy size={20} />}
+                {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
               </button>
             </div>
 
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="w-full px-12 py-3 rounded-full text-beige text-lg tracking-wide bg-ash-grey/30 border border-ash-grey hover:bg-ash-grey/50 transition-colors"
+              className="h-11 w-full rounded-lg bg-accent px-5 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover"
             >
-              Continue to EpiskopOS
+              Continue
             </button>
           </div>
-        </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-dark-teal to-ash-grey">
-      <div className="w-full max-w-sm px-8 flex flex-col items-center">
-
-        <div className="mb-16 text-center">
-          <h1 className="text-5xl font-bold text-beige tracking-tight">EpiskopOS</h1>
-          <p className="text-beige text-lg mt-2 opacity-80">an Overseer</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4" noValidate>
-          <h2 className="text-xl mb-2 font-semibold text-beige">Create your organization</h2>
-          <p className="text-beige/70 text-sm -mt-2 mb-2">
+    <AuthShell>
+        <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4 rounded-xl border border-line bg-surface p-6" noValidate>
+          <h1 className="text-[24px] font-medium text-ink">Create your organization</h1>
+          <p className="-mt-2 mb-2 text-[14px] text-ink-secondary">
             You'll be the first admin. Choose an invite code your team will use to join.
           </p>
 
@@ -239,9 +230,9 @@ const CreateOrganization = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-beige/60 hover:text-beige transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
               >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
             <FieldError message={fieldErrors.password} />
@@ -263,16 +254,16 @@ const CreateOrganization = () => {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-beige/60 hover:text-beige transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
               >
-                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                {showConfirmPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
             <FieldError message={fieldErrors.confirmPassword} />
           </div>
 
           {serverError && (
-            <p className="text-sm text-red-300 bg-red-900/30 border border-red-400/40 rounded-xl px-4 py-3">
+            <p className="rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-[14px] text-danger">
               {serverError}
             </p>
           )}
@@ -280,20 +271,19 @@ const CreateOrganization = () => {
           <button
             type="submit"
             disabled={loading}
-            className="px-12 py-3 rounded-full text-beige text-lg tracking-wide bg-ash-grey/30 border border-ash-grey hover:bg-ash-grey/50 disabled:opacity-60 transition-colors"
+            className="h-11 rounded-lg bg-accent px-5 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60"
           >
             {loading ? "Creating..." : "Create organization"}
           </button>
 
-          <p className="mt-6 text-beige/60 text-sm text-center">
+          <p className="mt-2 text-center text-[13px] text-ink-secondary">
             Joining an existing organization?{" "}
-            <Link to="/register" className="text-beige/90 underline hover:opacity-100">
+            <Link to="/register" className="font-medium text-accent underline underline-offset-2">
               Register with an invite code
             </Link>
           </p>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 };
 

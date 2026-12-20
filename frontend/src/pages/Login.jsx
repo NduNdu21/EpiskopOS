@@ -2,6 +2,7 @@ import { useState } from "react";
 import { loginUser } from "../api";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import AuthShell from "../components/AuthShell";
 
 const validate = (form) => {
   const errors = {};
@@ -20,7 +21,7 @@ const validate = (form) => {
 };
 
 const FieldError = ({ message }) =>
-  message ? <p className="text-red-300 text-xs mt-2 pl-1">{message}</p> : null;
+  message ? <p className="mt-2 pl-1 text-[12px] text-danger">{message}</p> : null;
 
 const Login = () => {
   const [form, setForm] = useState({ username: "", inviteCode: "", password: "" });
@@ -64,16 +65,10 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-dark-teal to-ash-grey">
-      <div className="w-full max-w-sm px-8 flex flex-col items-center">
-
-        <div className="mb-24 text-center">
-          <h1 className="text-5xl font-bold text-beige tracking-tight">EpiskopOS</h1>
-          <p className="text-beige text-lg mt-2 opacity-80">an Overseer</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 rounded w-full flex flex-col" noValidate>
-          <h2 className="text-xl mb-4 font-semibold text-beige">Login</h2>
+    <AuthShell>
+        <form onSubmit={handleSubmit} className="flex w-full flex-col rounded-xl border border-line bg-surface p-6" noValidate>
+          <h1 className="mb-1 text-[24px] font-medium text-ink">Sign in</h1>
+          <p className="mb-6 text-[14px] text-ink-secondary">Use your username and organization invite code</p>
 
           <div className="flex flex-col gap-1 mb-4">
             <label className="sr-only" htmlFor="username">Username</label>
@@ -85,8 +80,8 @@ const Login = () => {
               value={form.username}
               onChange={handleChange}
               autoComplete="username"
-              className={`w-full px-6 py-4 rounded-2xl text-beige text-lg placeholder-beige/70 outline-none bg-white/15 border transition-colors ${
-                fieldErrors.username ? "border-red-400" : "border-beige/60 focus:border-beige"
+              className={`w-full rounded-lg border bg-raised px-4 py-3 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20 ${
+                fieldErrors.username ? "border-danger" : "border-line-strong"
               }`}
             />
             <FieldError message={fieldErrors.username} />
@@ -101,8 +96,8 @@ const Login = () => {
               placeholder="Organization invite code"
               value={form.inviteCode}
               onChange={handleChange}
-              className={`w-full px-6 py-4 rounded-2xl text-beige text-lg placeholder-beige/70 outline-none bg-white/15 border transition-colors ${
-                fieldErrors.inviteCode ? "border-red-400" : "border-beige/60 focus:border-beige"
+              className={`w-full rounded-lg border bg-raised px-4 py-3 font-mono text-[14px] text-ink placeholder:font-sans placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20 ${
+                fieldErrors.inviteCode ? "border-danger" : "border-line-strong"
               }`}
             />
             <FieldError message={fieldErrors.inviteCode} />
@@ -119,23 +114,23 @@ const Login = () => {
                 value={form.password}
                 onChange={handleChange}
                 autoComplete="current-password"
-                className={`w-full px-6 py-4 pr-14 rounded-2xl text-beige text-lg placeholder-beige/70 outline-none bg-white/15 border transition-colors ${
-                  fieldErrors.password ? "border-red-400" : "border-beige/60 focus:border-beige"
+                className={`w-full rounded-lg border bg-raised px-4 py-3 pr-12 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20 ${
+                  fieldErrors.password ? "border-danger" : "border-line-strong"
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-beige/60 hover:text-beige transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
               >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
             <FieldError message={fieldErrors.password} />
           </div>
 
           {serverError && (
-            <p className="text-sm text-red-300 bg-red-900/30 border border-red-400/40 rounded-xl px-4 py-3 mt-3">
+            <p className="mt-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-[14px] text-danger">
               {serverError}
             </p>
           )}
@@ -143,20 +138,19 @@ const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="px-12 py-3 rounded-full text-lg bg-ash-grey/30 text-beige border border-ash-grey hover:bg-ash-grey/50 disabled:opacity-60 transition-colors"
+            className="mt-2 h-11 rounded-lg bg-accent px-5 text-[14px] font-medium text-white transition-colors duration-150 ease-ui hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60"
           >
-            {loading ? "Logging in..." : "Login"}
+            {loading ? "Signing in..." : "Sign in"}
           </button>
 
-          <p className="mt-6 text-beige/60 text-sm">
-            Don't have an account?{" "}
-            <Link to="/register" className="text-beige/90 underline hover:opacity-100">
+          <p className="mt-6 text-[13px] text-ink-secondary">
+            Need an account?{" "}
+            <Link to="/register" className="font-medium text-accent underline underline-offset-2">
               Register
             </Link>
           </p>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 };
 

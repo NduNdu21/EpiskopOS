@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Plus, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Pencil, MapPin, X } from "lucide-react";
 import { getEvents, createEvent, updateEvent, deleteEvent } from "../api";
 
 const getWeekStart = (date) => {
@@ -33,15 +33,15 @@ const PRIORITY_LABELS = ["high", "medium", "low"];
 
 const priorityCardClass = (priority) => {
   switch (priority) {
-    case "high": return "bg-dark-teal text-white";
-    case "medium": return "bg-ash-grey/40 text-ink-black";
-    case "low": return "bg-white text-ink-black";
-    default: return "bg-ash-grey/40 text-ink-black";
+    case "high": return "bg-stage-bg text-stage-ink";
+    case "medium": return "bg-raised text-ink";
+    case "low": return "border border-line bg-surface text-ink";
+    default: return "bg-raised text-ink";
   }
 };
 
 const prioritySubTextClass = (priority) =>
-  priority === "high" ? "text-white/70" : "text-gray-500";
+  priority === "high" ? "text-stage-secondary" : "text-ink-secondary";
 
 const toDateTimeLocal = (dateStr) => {
   if (!dateStr) return "";
@@ -57,21 +57,21 @@ const EMPTY_FORM = {
 
 const PriorityPicker = ({ value, onChange }) => (
   <div className="flex flex-col gap-2">
-    <label className="text-sm font-medium text-ink-black/70 pl-1">Priority</label>
+    <label className="pl-1 text-[13px] font-medium text-ink-secondary">Priority</label>
     <div className="flex gap-2">
       {PRIORITY_LABELS.map((p) => (
         <button
           key={p}
           type="button"
           onClick={() => onChange(p)}
-          className={`flex-1 py-2 rounded-xl text-sm font-medium capitalize border transition-colors ${
+          className={`h-9 flex-1 rounded-lg border text-[13px] font-medium capitalize transition-colors ${
             value === p
               ? p === "high"
-                ? "bg-dark-teal text-white border-dark-teal"
+                ? "bg-accent text-white border-accent"
                 : p === "medium"
-                  ? "bg-ash-grey/60 text-ink-black border-ash-grey"
-                  : "bg-white text-ink-black border-gray-300 shadow-sm"
-              : "bg-gray-50 text-gray-400 border-gray-200"
+                  ? "bg-raised text-ink border-line-strong"
+                  : "bg-surface text-ink border-line-strong"
+              : "bg-surface text-ink-muted border-line"
           }`}
         >
           {p}
@@ -88,21 +88,21 @@ const EventFormFields = ({ values, onChange, onPriorityChange }) => (
       value={values.title}
       onChange={onChange}
       placeholder="Event title"
-      className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+      className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
     />
     <input
       name="location"
       value={values.location}
       onChange={onChange}
       placeholder="Location (optional)"
-      className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+      className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
     />
     <input
       name="event_date"
       type="datetime-local"
       value={values.event_date}
       onChange={onChange}
-      className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+      className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
     />
     <input
       name="duration_hours"
@@ -110,7 +110,7 @@ const EventFormFields = ({ values, onChange, onPriorityChange }) => (
       value={values.duration_hours}
       onChange={onChange}
       placeholder="Duration in hours (optional)"
-      className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal"
+      className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
     />
     <textarea
       name="description"
@@ -118,7 +118,7 @@ const EventFormFields = ({ values, onChange, onPriorityChange }) => (
       onChange={onChange}
       placeholder="Description (optional)"
       rows={3}
-      className="border border-gray-200 rounded-xl px-4 py-3 text-ink-black outline-none focus:border-dark-teal resize-none"
+      className="resize-none rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
     />
     <PriorityPicker value={values.priority} onChange={onPriorityChange} />
   </>
@@ -140,6 +140,7 @@ const Events = () => {
   const [formError, setFormError] = useState("");
 
   const [editingEvent, setEditingEvent] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editForm, setEditForm] = useState(EMPTY_FORM);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState("");
@@ -258,11 +259,11 @@ const Events = () => {
   };
 
   const handleDeleteEvent = async () => {
-    if (!window.confirm(`Delete "${editingEvent.title}"? This cannot be undone.`)) return;
     try {
       setEditLoading(true);
       await deleteEvent(editingEvent.id);
       setEditingEvent(null);
+      setConfirmDelete(false);
       fetchEvents();
     } catch (err) {
       setEditError(err.message || "Failed to delete event.");
@@ -290,16 +291,17 @@ const Events = () => {
     <div className="relative">
       <button
         onClick={() => navigate(`/events/${event.id}`)}
-        className={`w-full text-left rounded-2xl px-5 py-4 shadow-sm transition-opacity hover:opacity-90 ${priorityCardClass(event.priority)}`}
+        className={`w-full rounded-xl px-5 py-4 text-left transition-colors hover:brightness-[0.98] ${priorityCardClass(event.priority)}`}
       >
         <p className={`text-sm mb-1 ${prioritySubTextClass(event.priority)}`}>
           {formatTime(event.event_date)}
           {event.duration_hours ? ` · ${event.duration_hours} hr` : ""}
         </p>
-        <h3 className="font-bold text-lg leading-tight pr-8">{event.title}</h3>
+        <h3 className="pr-8 text-[18px] font-medium leading-6">{event.title}</h3>
         {event.location && (
-          <p className={`text-sm mt-0.5 ${prioritySubTextClass(event.priority)}`}>
-            📍 {event.location}
+          <p className={`mt-2 flex items-center gap-2 text-[14px] ${prioritySubTextClass(event.priority)}`}>
+            <MapPin size={16} strokeWidth={1.5} className="shrink-0" />
+            {event.location}
           </p>
         )}
         {event.description && (
@@ -311,32 +313,33 @@ const Events = () => {
       {isAdmin && (
         <button
           onClick={(e) => openEditModal(e, event)}
-          className={`absolute top-4 right-4 p-1 rounded-lg transition-opacity hover:opacity-70 ${
-            event.priority === "high" ? "text-white/80" : "text-ink-black/40"
+          aria-label={`Edit ${event.title}`}
+          className={`absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${
+            event.priority === "high" ? "text-stage-secondary" : "text-ink-muted"
           }`}
         >
-          <Pencil size={15} />
+          <Pencil size={16} strokeWidth={1.5} />
         </button>
       )}
     </div>
   );
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row md:h-[calc(100vh-65px)] md:overflow-hidden">
+    <div className="flex min-h-full flex-col md:flex-row md:overflow-hidden">
 
       {/* ── Left panel — calendar ── */}
-      <div className="md:w-[40%] md:border-r md:border-ash-grey/30 md:overflow-y-auto md:flex-shrink-0 bg-off-white">
+      <div className="bg-canvas md:w-[40%] md:flex-shrink-0 md:overflow-y-auto md:border-r md:border-line">
         <div className="px-6 py-4 md:px-8 md:py-6">
 
           {/* Month + navigation */}
           <div className="flex items-center justify-between mb-4 md:mb-6">
-            <span className="text-ink-black font-semibold text-base md:text-lg">{monthLabel}</span>
+            <span className="text-[16px] font-medium text-ink">{monthLabel}</span>
             <div className="flex gap-2">
-              <button onClick={prevWeek} className="text-ink-black hover:opacity-60">
-                <ChevronLeft size={20} />
+              <button onClick={prevWeek} aria-label="Previous week" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised">
+                <ChevronLeft size={16} strokeWidth={1.5} />
               </button>
-              <button onClick={nextWeek} className="text-ink-black hover:opacity-60">
-                <ChevronRight size={20} />
+              <button onClick={nextWeek} aria-label="Next week" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised">
+                <ChevronRight size={16} strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -350,21 +353,21 @@ const Events = () => {
                 className="flex flex-col items-center gap-1"
               >
                 {/* Short label on mobile, fuller on desktop */}
-                <span className="text-xs md:text-sm text-gray-500">
+                <span className="text-[12px] text-ink-muted">
                   <span className="md:hidden">{DAY_LABELS[i]}</span>
                   <span className="hidden md:inline">{DAY_LABELS_FULL[i]}</span>
                 </span>
-                <div className={`w-9 h-9 md:w-11 md:h-11 rounded-full flex items-center justify-center text-sm md:text-base font-semibold transition-colors ${
+                <div className={`flex h-10 w-10 items-center justify-center rounded-full text-[14px] font-medium tabular-nums transition-colors ${
                   isSelected(date)
-                    ? "bg-dark-teal text-white"
+                    ? "bg-accent text-white"
                     : isToday(date)
-                      ? "bg-ash-grey/40 text-ink-black"
-                      : "text-ink-black"
+                      ? "bg-raised text-ink"
+                      : "text-ink-secondary"
                 }`}>
                   {date.getDate()}
                 </div>
                 <div className={`w-1.5 h-1.5 rounded-full ${
-                  hasEvents(date) ? "bg-dark-teal" : "bg-transparent"
+                  hasEvents(date) ? "bg-accent" : "bg-transparent"
                 }`} />
               </button>
             ))}
@@ -372,32 +375,32 @@ const Events = () => {
 
           {/* Desktop: week summary below calendar */}
           <div className="hidden md:block mt-8">
-            <div className="border-t border-ash-grey/30 pt-6">
-              <h3 className="text-xs font-bold text-gray-500 tracking-widest uppercase mb-4">
-                This Week
+            <div className="border-t border-line pt-6">
+              <h3 className="mb-4 text-[14px] font-medium text-ink-secondary">
+                This week
               </h3>
               {weekDatesWithEvents.length === 0 ? (
-                <p className="text-gray-400 text-sm">No events this week.</p>
+                <p className="text-[14px] text-ink-muted">No events this week</p>
               ) : (
                 <div className="flex flex-col gap-3">
                   {weekDatesWithEvents.map((dateStr) => (
                     <button
                       key={dateStr}
                       onClick={() => setSelectedDate(new Date(dateStr))}
-                      className={`w-full text-left px-4 py-3 rounded-xl transition-colors ${
+                      className={`w-full rounded-lg border px-4 py-3 text-left transition-colors ${
                         dateStr === selectedDateStr
-                          ? "bg-dark-teal/10 border border-dark-teal/30"
-                          : "bg-white hover:bg-ash-grey/10 border border-ash-grey/20"
+                          ? "border-accent/30 bg-accent-soft"
+                          : "border-line bg-surface hover:bg-raised"
                       }`}
                     >
-                      <p className={`text-xs font-semibold uppercase tracking-widest mb-0.5 ${
-                        dateStr === selectedDateStr ? "text-dark-teal" : "text-gray-400"
+                      <p className={`mb-1 text-[12px] font-medium ${
+                        dateStr === selectedDateStr ? "text-accent" : "text-ink-muted"
                       }`}>
                         {new Date(dateStr).toLocaleDateString([], {
                           weekday: "short", day: "numeric", month: "short",
                         })}
                       </p>
-                      <p className="text-sm font-medium text-ink-black">
+                      <p className="text-[14px] font-medium text-ink">
                         {eventsByDate[dateStr].length} event{eventsByDate[dateStr].length !== 1 ? "s" : ""}
                       </p>
                     </button>
@@ -412,7 +415,7 @@ const Events = () => {
             <div className="hidden md:block mt-6">
               <button
                 onClick={() => setShowForm(true)}
-                className="w-full py-3 rounded-2xl border-2 border-dashed border-dark-teal/50 text-dark-teal font-medium flex items-center justify-center gap-2 hover:bg-ash-grey/20 transition-colors"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-hover"
               >
                 <Plus size={18} />
                 Add event
@@ -423,7 +426,7 @@ const Events = () => {
       </div>
 
       {/* ── Right panel — events for selected day ── */}
-      <div className="md:w-[60%] md:overflow-y-auto bg-beige">
+      <div className="bg-surface md:w-[60%] md:overflow-y-auto">
         <div className="px-6 pb-32 md:px-8 md:pb-12 md:pt-6">
 
           {/* Selected day heading */}
@@ -432,11 +435,11 @@ const Events = () => {
           </h2>
 
           {loading ? (
-            <p className="text-gray-500 text-sm md:text-base">Loading events...</p>
+            <p className="text-[14px] text-ink-muted">Loading events</p>
           ) : selectedDayEvents.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <p className="text-gray-400 text-sm md:text-base">No events on this day.</p>
-              <p className="text-gray-300 text-xs md:text-sm mt-1">
+              <p className="text-[14px] text-ink-muted">No events on this day</p>
+              <p className="mt-1 text-[13px] text-ink-secondary">
                 Select another day or add a new event.
               </p>
             </div>
@@ -455,7 +458,7 @@ const Events = () => {
         <div className="md:hidden fixed bottom-20 left-0 right-0 px-6">
           <button
             onClick={() => setShowForm(true)}
-            className="w-full py-4 rounded-2xl border-2 border-dashed border-dark-teal/50 text-dark-teal font-medium flex items-center justify-center gap-2 bg-beige hover:bg-ash-grey/20 transition-colors"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-hover"
           >
             <Plus size={20} />
             Add event
@@ -466,27 +469,27 @@ const Events = () => {
       {/* Create Event Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end md:items-center md:justify-center">
-          <div className="bg-white w-full md:max-w-lg md:rounded-3xl rounded-t-3xl px-6 py-8 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-ink-black mb-6">New Event</h2>
+          <div className="w-full max-h-[90vh] overflow-y-auto rounded-t-2xl bg-surface px-6 py-8 md:max-w-lg md:rounded-2xl">
+            <h2 className="mb-6 text-[20px] font-medium text-ink">New event</h2>
             <form onSubmit={handleCreateEvent} className="flex flex-col gap-4" noValidate>
               <EventFormFields
                 values={form}
                 onChange={handleFormChange}
                 onPriorityChange={(p) => setForm((prev) => ({ ...prev, priority: p }))}
               />
-              {formError && <p className="text-red-500 text-sm">{formError}</p>}
+              {formError && <p className="text-[14px] text-danger">{formError}</p>}
               <div className="flex gap-3 mt-2">
                 <button
                   type="submit"
                   disabled={formLoading}
-                  className="flex-1 bg-dark-teal text-white py-3 rounded-xl font-medium hover:opacity-90 disabled:opacity-60"
+                  className="h-10 flex-1 rounded-lg bg-accent text-[14px] font-medium text-white hover:bg-accent-hover disabled:opacity-60"
                 >
                   {formLoading ? "Creating..." : "Create Event"}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setShowForm(false); setFormError(""); }}
-                  className="flex-1 bg-gray-100 text-ink-black py-3 rounded-xl font-medium hover:bg-gray-200"
+                  className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink hover:bg-raised"
                 >
                   Cancel
                 </button>
@@ -499,40 +502,55 @@ const Events = () => {
       {/* Edit Event Modal */}
       {editingEvent && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end md:items-center md:justify-center">
-          <div className="bg-white w-full md:max-w-lg md:rounded-3xl rounded-t-3xl px-6 py-8 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-ink-black mb-6">Edit Event</h2>
+          <div className="w-full max-h-[90vh] overflow-y-auto rounded-t-2xl bg-surface px-6 py-8 md:max-w-lg md:rounded-2xl">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-[20px] font-medium text-ink">Edit event</h2>
+              <button type="button" onClick={() => { setEditingEvent(null); setEditError(""); }} aria-label="Close dialog" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-raised"><X size={16} strokeWidth={1.5} /></button>
+            </div>
             <form onSubmit={handleUpdateEvent} className="flex flex-col gap-4" noValidate>
               <EventFormFields
                 values={editForm}
                 onChange={handleEditFormChange}
                 onPriorityChange={(p) => setEditForm((prev) => ({ ...prev, priority: p }))}
               />
-              {editError && <p className="text-red-500 text-sm">{editError}</p>}
+              {editError && <p className="text-[14px] text-danger">{editError}</p>}
               <div className="flex gap-3 mt-2">
                 <button
                   type="submit"
                   disabled={editLoading}
-                  className="flex-1 bg-dark-teal text-white py-3 rounded-xl font-medium hover:opacity-90 disabled:opacity-60"
+                  className="h-10 flex-1 rounded-lg bg-accent text-[14px] font-medium text-white hover:bg-accent-hover disabled:opacity-60"
                 >
                   {editLoading ? "Saving..." : "Save Changes"}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setEditingEvent(null); setEditError(""); }}
-                  className="flex-1 bg-gray-100 text-ink-black py-3 rounded-xl font-medium hover:bg-gray-200"
+                  className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink hover:bg-raised"
                 >
                   Cancel
                 </button>
               </div>
               <button
                 type="button"
-                onClick={handleDeleteEvent}
+                onClick={() => setConfirmDelete(true)}
                 disabled={editLoading}
-                className="w-full py-3 rounded-xl font-medium text-red-500 border border-red-200 hover:bg-red-50 disabled:opacity-60 transition-colors"
+                className="flex h-10 w-full items-center justify-center rounded-lg border border-danger-line text-[14px] font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-60"
               >
                 Delete Event
               </button>
             </form>
+          </div>
+        </div>
+      )}
+      {confirmDelete && editingEvent && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 px-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-event-title" className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-panel">
+            <h2 id="delete-event-title" className="mb-2 text-[18px] font-medium text-ink">Delete event?</h2>
+            <p className="mb-6 text-[14px] text-ink-secondary">“{editingEvent.title}” and its run sheet will be removed</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">Cancel</button>
+              <button type="button" onClick={handleDeleteEvent} disabled={editLoading} className="h-10 flex-1 rounded-lg bg-danger text-[14px] font-medium text-white disabled:opacity-50">{editLoading ? "Deleting..." : "Delete event"}</button>
+            </div>
           </div>
         </div>
       )}

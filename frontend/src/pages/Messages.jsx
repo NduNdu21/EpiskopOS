@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { getMessages, sendMessage, getMe, getLiveEvent } from "../api";
 import { getSocket } from "../socket";
+import { Send } from "lucide-react";
 
 const TEAM_FROM_ROLE = {
   sound: "sound",
-  lighting: "lights",
+  lighting: "lighting",
   media: "media",
 };
 
-const TEAM_BADGE = {
-  sound: "bg-green-100 text-green-800",
-  lights: "bg-amber-100 text-amber-800",
-  media: "bg-pink-100 text-pink-800",
-  worship: "bg-purple-100 text-purple-800",
-  admin: "bg-blue-100 text-blue-800",
-  team_lead: "bg-blue-100 text-blue-800",
+const TEAM_LABELS = {
+  sound: "Sound team",
+  lighting: "Lighting team",
+  media: "Media team",
+  admin: "Admin",
 };
 
-const ALL_TEAMS = ["sound", "lighting", "media", "worship"];
+const ALL_TEAMS = ["sound", "lighting", "media"];
 
 const formatTime = (ts) =>
   new Date(ts).toLocaleTimeString("en-GB", {
@@ -149,40 +148,42 @@ const Messages = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(85vh-16px)] bg-white">
-
-      {/* Filter chips */}
-      <div className="flex gap-2 px-4 py-3 overflow-x-auto border-b border-ash-grey/30 bg-white flex-shrink-0">
+    <div className="flex h-full min-h-0 flex-col bg-surface md:flex-row">
+      <nav aria-label="Message channels" className="flex shrink-0 gap-2 overflow-x-auto border-b border-line bg-canvas px-4 py-3 md:w-56 md:flex-col md:gap-1 md:border-b-0 md:border-r md:px-3 md:py-4">
         {filterChips.map((chip) => (
           <button
             key={chip}
             onClick={() => setFilterScope(chip)}
-            className={`text-xs px-3 py-1.5 rounded-full border whitespace-nowrap transition-colors capitalize ${
+            className={`h-9 shrink-0 rounded-lg border px-3 text-left text-[13px] font-medium transition-colors ${
               filterScope === chip
-                ? "bg-dark-teal text-white border-dark-teal"
-                : "bg-white text-air-force-blue border-ash-grey/40"
+                ? "border-accent/20 bg-accent-soft text-accent"
+                : "border-transparent text-ink-secondary hover:bg-raised hover:text-ink"
             }`}
           >
-            {chip === "all" ? "All" : chip}
+            {chip === "all"
+              ? "All messages"
+              : chip === "broadcast"
+                ? "Broadcast"
+                : TEAM_LABELS[chip] || chip}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* Message feed */}
-      <div
-        ref={feedRef}
-        className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3"
-      >
-        {loading ? (
-          <p className="text-center text-ash-grey text-sm mt-8">
-            Loading messages…
-          </p>
-        ) : messages.length === 0 ? (
-          <p className="text-center text-ash-grey text-sm mt-8">
-            No messages yet.
-          </p>
-        ) : (
-          messages.map((msg) => {
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div
+          ref={feedRef}
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 md:px-6"
+        >
+          {loading ? (
+            <p className="mt-8 text-center text-[14px] text-ink-muted">
+              Loading messages
+            </p>
+          ) : messages.length === 0 ? (
+            <p className="mt-8 text-center text-[14px] text-ink-muted">
+              No messages yet
+            </p>
+          ) : (
+            messages.map((msg) => {
             const isMine = msg.sender_id === user?.id;
             const isBroadcast = msg.scope === "broadcast";
             const senderTeam = TEAM_FROM_ROLE[msg.sender_role] || msg.sender_role;
@@ -191,26 +192,24 @@ const Messages = () => {
               return (
                 <div
                   key={msg.id}
-                  className="bg-sage/20 border border-sage/40 rounded-xl px-3 py-2.5"
+                  className="rounded-xl border border-line border-l-2 border-l-accent bg-surface px-4 py-3"
                 >
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <div className="w-1.5 h-1.5 rounded-full bg-dark-teal flex-shrink-0" />
-                    <span className="text-xs font-medium text-dark-teal">
+                    <div className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
+                    <span className="text-[13px] font-medium text-ink">
                       {msg.sender_name}
                     </span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                        TEAM_BADGE[msg.sender_role] || "bg-gray-100 text-gray-700"
-                      }`}
+                      className="rounded-md bg-raised px-2 py-1 text-[12px] text-ink-secondary"
                     >
-                      {msg.sender_role}
+                      {TEAM_LABELS[msg.sender_role] || msg.sender_role}
                     </span>
-                    <span className="text-[10px] text-ash-grey ml-auto">
+                    <span className="ml-auto text-[12px] text-ink-muted">
                       Broadcast
                     </span>
                   </div>
-                  <p className="text-sm text-ink-black pl-3.5">{msg.content}</p>
-                  <p className="text-[10px] text-ash-grey pl-3.5 mt-1">
+                  <p className="pl-4 text-[14px] leading-5 text-ink">{msg.content}</p>
+                  <p className="mt-2 pl-4 font-mono text-[12px] tabular-nums text-ink-muted">
                     {formatTime(msg.created_at)}
                   </p>
                 </div>
@@ -220,52 +219,48 @@ const Messages = () => {
             return (
               <div
                 key={msg.id}
-                className={`flex flex-col max-w-[80%] gap-1 ${
+                className={`flex max-w-[80%] flex-col gap-1 ${
                   isMine ? "self-end items-end" : "self-start items-start"
                 }`}
               >
                 {!isMine && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-air-force-blue">
+                    <span className="text-[13px] font-medium text-ink-secondary">
                       {msg.sender_name}
                     </span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                        TEAM_BADGE[senderTeam] || "bg-gray-100 text-gray-700"
-                      }`}
+                      className="rounded-md bg-raised px-2 py-1 text-[12px] text-ink-secondary"
                     >
-                      {senderTeam}
+                      {TEAM_LABELS[senderTeam] || senderTeam}
                     </span>
                   </div>
                 )}
                 <div
-                  className={`text-sm px-3 py-2 rounded-2xl ${
+                  className={`rounded-xl px-3 py-2 text-[14px] leading-5 ${
                     isMine
-                      ? "bg-dark-teal text-white rounded-br-sm"
-                      : "bg-white border border-ash-grey/30 text-ink-black rounded-bl-sm"
+                      ? "bg-accent text-white"
+                      : "border border-line bg-surface text-ink"
                   }`}
                 >
                   {msg.content}
                 </div>
-                <span className="text-[10px] text-ash-grey px-1">
-                  {formatTime(msg.created_at)}
-                  {msg.team_target && ` · ${msg.team_target} team`}
+                <span className="px-1 font-mono text-[12px] tabular-nums text-ink-muted">
+                  {formatTime(msg.created_at)}{msg.team_target && ` · ${TEAM_LABELS[msg.team_target] || msg.team_target}`}
                 </span>
               </div>
             );
-          })
-        )}
-      </div>
+            })
+          )}
+        </div>
 
-      {/* Compose bar */}
-      <div className="border-t border-ash-grey/30 bg-white px-4 py-3 flex-shrink-0">
-        <div className="flex gap-2 mb-2 flex-wrap">
+        <div className="shrink-0 border-t border-line bg-surface px-4 py-3 md:px-6">
+        <div className="mb-2 flex flex-wrap gap-2">
           <button
             onClick={() => setScope("broadcast")}
-            className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+            className={`h-8 rounded-lg border px-3 text-[12px] font-medium transition-colors ${
               scope === "broadcast"
-                ? "bg-dark-teal text-white border-dark-teal"
-                : "bg-white text-air-force-blue border-ash-grey/40"
+                ? "border-accent/20 bg-accent-soft text-accent"
+                : "border-line text-ink-secondary hover:bg-raised"
             }`}
           >
             Broadcast
@@ -277,15 +272,15 @@ const Messages = () => {
                 setScope("team");
                 setTeamTarget(team);
               }}
-              className={`text-xs px-3 py-1 rounded-full border capitalize transition-colors ${
+              className={`h-8 rounded-lg border px-3 text-[12px] font-medium transition-colors ${
                 scope === "team" &&
                 (teamTarget === team ||
                   (!teamTarget && userTeam === team))
-                  ? "bg-dark-teal text-white border-dark-teal"
-                  : "bg-white text-air-force-blue border-ash-grey/40"
+                  ? "border-accent/20 bg-accent-soft text-accent"
+                  : "border-line text-ink-secondary hover:bg-raised"
               }`}
             >
-              {team}
+              {TEAM_LABELS[team] || team}
             </button>
           ))}
         </div>
@@ -297,25 +292,19 @@ const Messages = () => {
             onChange={(e) => setContent(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type a message…"
-            className="flex-1 resize-none bg-off-white border border-ash-grey/30 rounded-2xl px-4 py-2 text-sm text-ink-black placeholder:text-ash-grey focus:outline-none focus:border-dark-teal"
+            className="min-h-10 flex-1 resize-none rounded-lg border border-line-strong bg-raised px-3 py-2 text-[14px] text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent/20"
           />
           <button
             onClick={handleSend}
             disabled={!content.trim()}
-            className="w-9 h-9 rounded-full bg-dark-teal flex items-center justify-center disabled:opacity-40 transition-opacity flex-shrink-0"
+            aria-label="Send message"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-white transition-colors hover:bg-accent-hover disabled:opacity-40"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M2 8L14 8M14 8L9 3M14 8L9 13"
-                stroke="white"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Send size={16} strokeWidth={1.5} />
           </button>
         </div>
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-/* eslint-disable no-unused-vars */
+import { createElement } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { Home, Film, MessageSquare, Users, Radio } from "lucide-react";
 
@@ -13,28 +13,34 @@ export default function NavBar({ isLive }) {
     { label: "Members", icon: Users, path: "/members" },
   ];
 
+  const isRouteActive = (path) =>
+    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
+
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around items-center px-4 py-3 md:hidden">
-      {NAV_ITEMS.map(({ label, icon: Icon, path }) => {
-        const isActive = location.pathname === path;
+    <nav
+      aria-label="Mobile"
+      className="fixed bottom-0 left-0 right-0 z-30 h-16 bg-surface border-t border-line flex justify-around items-center px-2 md:hidden"
+    >
+      {NAV_ITEMS.map(({ label, icon, path }) => {
+        const isActive = isRouteActive(path);
         return (
           <Link
             key={label}
             to={path}
-            className={`flex flex-col items-center gap-1 relative ${
-              isActive ? "text-dark-teal" : "text-ink-black"
+            className={`flex flex-col items-center justify-center gap-1 min-w-[56px] h-12 rounded-lg transition-colors duration-150 ease-ui ${
+              isActive ? "text-accent" : "text-ink-muted hover:text-ink"
             }`}
           >
-            <div className="relative">
-              <Icon size={26} strokeWidth={isActive ? 2.5 : 1.5} />
+            <div className="relative flex items-center justify-center">
+              {createElement(icon, { size: 18, strokeWidth: 1.5 })}
               {label === "Live" && (
-                <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500" />
+                <span className="absolute -top-1 -right-2 w-1.5 h-1.5 rounded-full bg-live animate-live-dot" />
               )}
             </div>
-            <span className="text-xs font-medium">{label}</span>
+            <span className="text-[12px] leading-4 font-medium">{label}</span>
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }
