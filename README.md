@@ -12,6 +12,7 @@
 Small venues like churches and community halls typically rely on separate, disconnected tools to manage events, lighting, and sound. This fragmentation leads to miscommunication and errors during live services. ILEMS addresses this by providing a unified system that:
 
 - Plans services and events, with ordered, editable segments
+- Reuses service run sheets through organisation-scoped templates
 - Assigns volunteers to roles and teams
 - Enables live messaging and team updates during services, including a fullscreen **Stage mode** for in-service display
 - Sends push notifications for go-live, segment changes, and upcoming-service reminders
@@ -29,6 +30,10 @@ EpiskopOS is multi-tenant: each church/venue is an isolated **organisation**, id
 - **Auth** — `organization_id` is embedded in the JWT on login and checked on every protected request.
 - **Real-time (Socket.IO)** — rooms are namespaced per org, e.g. `general:${orgId}` for org-wide broadcasts and `team:${orgId}:${team}` for team-scoped channels. Socket connections are org-checked on join (`join_service`).
 - **Onboarding** — new organisations are created with a creator-supplied invite code (4–20 uppercase alphanumeric characters), which subsequent members use to join that org during registration.
+
+## Service Templates
+
+Admins can save a populated service run sheet as a named template from its **Order of Service** page, then select that template when creating another event. Each event receives its own copy of the segments, including their order, type, duration, notes, and team assignments; later edits to an event do not change its template or other events. Templates are isolated by organisation and are created from existing services.
 
 ---
 
@@ -78,7 +83,7 @@ Deploy order matters, since the frontend needs a live backend URL to build again
 2. **Frontend → Vercel**, using the Render domain as `VITE_API_BASE`.
 3. Update the backend's `FRONTEND_URL` with the resulting Vercel domain (CORS, push notification links, etc.).
 
-For existing Supabase databases, apply SQL files in `backend/db/migrations/` before deploying backend changes. Fresh databases use `backend/db/schema.sql`.
+For existing Supabase databases, apply `backend/db/migrations/001_service_templates.sql` before deploying the service-template backend changes. Fresh databases use `backend/db/schema.sql`.
 
 **GitHub Actions** runs three scheduled/automated jobs: a keep-alive ping (`*/13 * * * *`, to stop the Supabase free-tier DB from pausing after ~7 days idle), an hourly reminder cron for 1-day/3-day service reminders, and the CI pipeline on push. Scheduled workflows auto-disable after 60 days of repo inactivity on free repos, so both crons need occasional activity to keep running.
 
