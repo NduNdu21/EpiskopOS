@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ChevronLeft, Plus, GripVertical, Clock, X } from "lucide-react";
-import { getEvents, getSegments, createSegment, updateSegment, deleteSegment, goLive } from "../api";
+import { ChevronLeft, Plus, GripVertical, Clock, X, Copy } from "lucide-react";
+import { getEvents, getSegments, createSegment, createServiceTemplate, updateSegment, deleteSegment, goLive } from "../api";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -270,6 +270,12 @@ const EventSegment = () => {
     const [formLoading, setFormLoading] = useState(false);
     const [formError, setFormError] = useState("");
 
+    const [showTemplateForm, setShowTemplateForm] = useState(false);
+    const [templateName, setTemplateName] = useState("");
+    const [templateLoading, setTemplateLoading] = useState(false);
+    const [templateError, setTemplateError] = useState("");
+    const [templateNotice, setTemplateNotice] = useState("");
+
     // Edit form
     const [editingSegment, setEditingSegment] = useState(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -449,6 +455,28 @@ const EventSegment = () => {
         }
     };
 
+    const handleCreateTemplate = async (e) => {
+        e.preventDefault();
+        setTemplateError("");
+        const name = templateName.trim();
+        if (!name) {
+            setTemplateError("Enter a template name.");
+            return;
+        }
+
+        try {
+            setTemplateLoading(true);
+            const template = await createServiceTemplate(id, { name });
+            setTemplateName("");
+            setShowTemplateForm(false);
+            setTemplateNotice(`Saved "${template.name}" for future events.`);
+        } catch (err) {
+            setTemplateError(err.message || "Failed to save service template.");
+        } finally {
+            setTemplateLoading(false);
+        }
+    };
+
     const formatDate = (dateStr) => {
         return new Date(dateStr).toLocaleDateString([], {
             weekday: "short", day: "numeric", month: "short",
@@ -544,12 +572,29 @@ const EventSegment = () => {
                     <div className="mb-4 flex items-center justify-between gap-4">
                         <h2 className="text-[18px] font-medium text-ink">Order of service</h2>
                         {isAdmin && (
-                            <button onClick={() => setShowForm(true)} className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover">
-                                <Plus size={16} strokeWidth={1.5} />
-                                Add segment
-                            </button>
+                            <div className="flex shrink-0 gap-2">
+                                <button
+                                    type="button"
+                                    aria-label="Save as template"
+                                    title="Save as template"
+                                    onClick={() => { setTemplateError(""); setShowTemplateForm(true); }}
+                                    disabled={segments.length === 0}
+                                    className="flex h-9 items-center gap-2 rounded-lg border border-line-strong px-2 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-raised disabled:opacity-40 sm:px-3"
+                                >
+                                    <Copy size={16} strokeWidth={1.5} />
+                                    <span className="hidden sm:inline">Save as template</span>
+                                    <span className="sm:hidden">Save</span>
+                                </button>
+                                <button onClick={() => setShowForm(true)} className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover">
+                                    <Plus size={16} strokeWidth={1.5} />
+                                    Add segment
+                                </button>
+                            </div>
                         )}
                     </div>
+                    {templateNotice && (
+                        <p role="status" className="mb-3 text-[13px] text-ink-secondary">{templateNotice}</p>
+                    )}
                     {timelineSegments.length === 0 ? (
                         <p className="rounded-xl border border-line bg-surface p-5 text-[14px] text-ink-muted">No segments added yet</p>
                     ) : (
@@ -590,6 +635,35 @@ const EventSegment = () => {
                                     {formLoading ? "Adding..." : "Add segment"}
                                 </button>
                                 <button type="button" onClick={() => { setShowForm(false); setFormError(""); }} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {showTemplateForm && (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 md:items-center md:p-4">
+                    <div role="dialog" aria-modal="true" aria-labelledby="save-template-title" className="w-full rounded-t-2xl bg-surface px-6 py-8 md:max-w-lg md:rounded-2xl">
+                        <h2 id="save-template-title" className="mb-2 text-[20px] font-medium text-ink">Save service as template</h2>
+                        <p className="mb-6 text-[14px] text-ink-secondary">The current run sheet will be copied for future events.</p>
+                        <form onSubmit={handleCreateTemplate} className="flex flex-col gap-4" noValidate>
+                            <input
+                                autoFocus
+                                maxLength={255}
+                                value={templateName}
+                                onChange={(e) => setTemplateName(e.target.value)}
+                                placeholder="Template name"
+                                aria-label="Template name"
+                                className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20"
+                            />
+                            {templateError && <p className="text-[14px] text-danger">{templateError}</p>}
+                            <div className="flex gap-2">
+                                <button type="submit" disabled={templateLoading} className="h-10 flex-1 rounded-lg bg-accent text-[14px] font-medium text-white disabled:opacity-50">
+                                    {templateLoading ? "Saving..." : "Save template"}
+                                </button>
+                                <button type="button" onClick={() => { setShowTemplateForm(false); setTemplateError(""); }} className="h-10 flex-1 rounded-lg border border-line-strong text-[14px] font-medium text-ink">
                                     Cancel
                                 </button>
                             </div>

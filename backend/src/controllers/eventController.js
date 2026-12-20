@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { getEventSubscriptions, getSegmentSubscriptions, sendToSubscriptions } = require("../services/notificationService");
+const { copyTemplateSegments } = require("../services/serviceTemplateService");
 
 // Get all events
 exports.getEvents = async (req, res) => {
@@ -24,24 +25,48 @@ exports.createEvent = async (req, res) => {
   if (req.user.role !== "admin") {
     return res.status(403).json({ message: "Forbidden" });
   }
-  const { title, description, event_date, location, duration_hours, priority } =
-    req.body;
+  const {
+    title,
+    description,
+    event_date,
+    location,
+    duration_hours,
+    priority,
+    template_id,
+  } = req.body;
   if (!title || !event_date) {
     return res.status(400).json({ message: "Title and date are required" });
   }
+  let client;
+  let transactionOpen = false;
   try {
-    // Check for duplicate event at same date and time, scoped to this org
-    const duplicate = await pool.query(
-      `SELECT id FROM events WHERE event_date = $1 AND organization_id = $2`,
+    client = await pool.connect();
+    await client.query("BEGIN");
+    transactionOpen = true;
+
+    if (template_id) {
+      const template = await client.query(
+        "SELECT id FROM service_templates WHERE id = $1 AND organization_id = $2",
+        [template_id, req.organization_id],
+      );
+      if (template.rows.length === 0) {
+        await client.query("ROLLBACK");
+        transactionOpen = false;
+        return res.status(404).json({ message: "Template not found" });
+      }
+    }
+
+    const duplicate = await client.query(
+      "SELECT id FROM events WHERE event_date = $1 AND organization_id = $2",
       [event_date, req.organization_id],
     );
     if (duplicate.rows.length > 0) {
-      return res
-        .status(409)
-        .json({ message: "An event already exists at this date and time." });
+      await client.query("ROLLBACK");
+      transactionOpen = false;
+      return res.status(409).json({ message: "An event already exists at this date and time." });
     }
 
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO events (title, description, event_date, location, duration_hours, priority, created_by, organization_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
@@ -56,10 +81,26 @@ exports.createEvent = async (req, res) => {
         req.organization_id,
       ],
     );
+
+    if (template_id) {
+      await copyTemplateSegments(client, template_id, result.rows[0].id);
+    }
+
+    await client.query("COMMIT");
+    transactionOpen = false;
     res.status(201).json(result.rows[0]);
   } catch (err) {
+    if (client && transactionOpen) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("createEvent rollback error:", rollbackError.message);
+      }
+    }
     console.error("createEvent error:", err.message);
     res.status(500).json({ error: err.message });
+  } finally {
+    client?.release();
   }
 };
 

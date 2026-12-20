@@ -130,6 +130,27 @@ export const getEvents = async () => {
   return handleResponse(res);
 };
 
+export const getServiceTemplates = async () => {
+  const token = localStorage.getItem("token");
+  const res = await fetch(`${API_BASE}/events/templates`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return handleResponse(res);
+};
+
+export const createServiceTemplate = async (eventId, data) => {
+  const token = localStorage.getItem("token");
+  const res = await fetch(`${API_BASE}/events/${eventId}/template`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  return handleResponse(res);
+};
+
 export const createEvent = async (data) => {
   const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASE}/events`, {

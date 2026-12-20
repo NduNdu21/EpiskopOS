@@ -20,6 +20,10 @@ const {
   endService,
   getLiveEvent,
 } = require("../controllers/eventController");
+const {
+  getServiceTemplates,
+  createServiceTemplate,
+} = require("../controllers/serviceTemplateController");
 
 // All routes require login
 router.use(authMiddleware);
@@ -28,6 +32,8 @@ router.use(requireUsername);
 //Live service routes must be before /:id routes
 router.get("/live", getLiveEvent);
 router.get("/current", getCurrentAndNext);
+router.get("/templates", getServiceTemplates);
+router.post("/:id/template", createServiceTemplate);
 
 //Main event routes
 router.get("/", getEvents);                           // all users

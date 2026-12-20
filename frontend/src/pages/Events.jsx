@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Plus, Pencil, MapPin, X } from "lucide-react";
-import { getEvents, createEvent, updateEvent, deleteEvent } from "../api";
+import { getEvents, getServiceTemplates, createEvent, updateEvent, deleteEvent } from "../api";
 
 const getWeekStart = (date) => {
   const d = new Date(date);
@@ -52,7 +52,7 @@ const toDateTimeLocal = (dateStr) => {
 
 const EMPTY_FORM = {
   title: "", description: "", event_date: "",
-  location: "", duration_hours: "", priority: "medium",
+  location: "", duration_hours: "", priority: "medium", template_id: "",
 };
 
 const PriorityPicker = ({ value, onChange }) => (
@@ -138,6 +138,9 @@ const Events = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState("");
+  const [serviceTemplates, setServiceTemplates] = useState([]);
+  const [templateLoadError, setTemplateLoadError] = useState("");
+  const [templatesLoading, setTemplatesLoading] = useState(false);
 
   const [editingEvent, setEditingEvent] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -148,6 +151,24 @@ const Events = () => {
   useEffect(() => {
     fetchEvents();
   }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    const fetchTemplates = async () => {
+      try {
+        setTemplatesLoading(true);
+        const templates = await getServiceTemplates();
+        if (active) setServiceTemplates(templates);
+      } catch (err) {
+        if (active) setTemplateLoadError(err.message || "Failed to load service templates.");
+      } finally {
+        if (active) setTemplatesLoading(false);
+      }
+    };
+    fetchTemplates();
+    return () => { active = false; };
+  }, [isAdmin]);
 
   const fetchEvents = async () => {
     try {
@@ -477,6 +498,27 @@ const Events = () => {
                 onChange={handleFormChange}
                 onPriorityChange={(p) => setForm((prev) => ({ ...prev, priority: p }))}
               />
+              <div className="flex flex-col gap-2">
+                <label htmlFor="event-template" className="pl-1 text-[13px] font-medium text-ink-secondary">
+                  Start with a service template
+                </label>
+                <select
+                  id="event-template"
+                  name="template_id"
+                  value={form.template_id}
+                  onChange={handleFormChange}
+                  disabled={templatesLoading}
+                  className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-[14px] text-ink focus-visible:ring-2 focus-visible:ring-accent/20 disabled:opacity-60"
+                >
+                  <option value="">Blank run sheet</option>
+                  {serviceTemplates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name} ({template.segment_count} segments)
+                    </option>
+                  ))}
+                </select>
+                {templateLoadError && <p className="text-[13px] text-danger">{templateLoadError}</p>}
+              </div>
               {formError && <p className="text-[14px] text-danger">{formError}</p>}
               <div className="flex gap-3 mt-2">
                 <button

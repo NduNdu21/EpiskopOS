@@ -78,6 +78,8 @@ Deploy order matters, since the frontend needs a live backend URL to build again
 2. **Frontend → Vercel**, using the Render domain as `VITE_API_BASE`.
 3. Update the backend's `FRONTEND_URL` with the resulting Vercel domain (CORS, push notification links, etc.).
 
+For existing Supabase databases, apply SQL files in `backend/db/migrations/` before deploying backend changes. Fresh databases use `backend/db/schema.sql`.
+
 **GitHub Actions** runs three scheduled/automated jobs: a keep-alive ping (`*/13 * * * *`, to stop the Supabase free-tier DB from pausing after ~7 days idle), an hourly reminder cron for 1-day/3-day service reminders, and the CI pipeline on push. Scheduled workflows auto-disable after 60 days of repo inactivity on free repos, so both crons need occasional activity to keep running.
 
 ## Testing & CI

@@ -101,6 +101,7 @@ CREATE TABLE public.event_segments (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     event_id uuid,
     title character varying(255) NOT NULL,
+    type text,
     duration_minutes integer NOT NULL,
     notes text,
     order_index integer NOT NULL,
@@ -201,6 +202,49 @@ CREATE TABLE public.users (
     status text DEFAULT 'approved'::text NOT NULL,
     organization_id uuid NOT NULL,
     username character varying(50)
+);
+
+
+--
+-- Name: service_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.service_templates (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    name character varying(255) NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT service_templates_pkey PRIMARY KEY (id)
+);
+
+
+--
+-- Name: template_segments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.template_segments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    template_id uuid NOT NULL,
+    title character varying(255) NOT NULL,
+    type text,
+    duration_minutes integer NOT NULL,
+    notes text,
+    order_index integer NOT NULL,
+    CONSTRAINT template_segments_pkey PRIMARY KEY (id),
+    CONSTRAINT template_segments_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.service_templates(id) ON DELETE CASCADE
+);
+
+
+--
+-- Name: template_segment_teams; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.template_segment_teams (
+    template_segment_id uuid NOT NULL,
+    team public.user_role NOT NULL,
+    CONSTRAINT template_segment_teams_pkey PRIMARY KEY (template_segment_id, team),
+    CONSTRAINT template_segment_teams_template_segment_id_fkey FOREIGN KEY (template_segment_id) REFERENCES public.template_segments(id) ON DELETE CASCADE
 );
 
 
@@ -324,6 +368,20 @@ CREATE INDEX idx_events_organization_id ON public.events USING btree (organizati
 
 
 --
+-- Name: idx_service_templates_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_service_templates_organization_id ON public.service_templates USING btree (organization_id);
+
+
+--
+-- Name: idx_template_segments_template_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_template_segments_template_id ON public.template_segments USING btree (template_id);
+
+
+--
 -- Name: idx_messages_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -439,6 +497,22 @@ ALTER TABLE ONLY public.segment_teams
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+
+
+--
+-- Name: service_templates service_templates_organization_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_templates
+    ADD CONSTRAINT service_templates_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: service_templates service_templates_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_templates
+    ADD CONSTRAINT service_templates_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
